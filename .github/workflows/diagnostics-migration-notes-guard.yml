@@ -1,0 +1,69 @@
+name: Block Merge If Schema Changes Without Migration Notes Update
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize]
+
+jobs:
+  migration-notes-guard:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out PR content
+        uses: actions/checkout@v4
+
+      - name: Detect modified schema files and migration notes
+        id: diff
+        run: |
+          # Fetch base branch for comparison
+          git fetch origin ${{ github.event.pull_request.base.ref }} --depth=1
+
+          # List changed files
+          git diff --name-only FETCH_HEAD ${{ github.sha }} > changed_files.txt
+
+          echo "Changed files:"
+          cat changed_files.txt
+
+          # Detect schema changes
+          SCHEMA_CHANGED=$(grep -E '^schema_registry/v[0-9]+\.[0-9]+/.*\.json$' changed_files.txt || true)
+
+          # Detect migration notes updates
+          NOTES_CHANGED=$(grep -E '^schema_registry/migration_notes\.md$' changed_files.txt || true)
+
+          if [ -n "$SCHEMA_CHANGED" ]; then
+            echo "schema_changed=true" >> $GITHUB_OUTPUT
+            echo "Modified schema files:"
+            echo "$SCHEMA_CHANGED"
+          else
+            echo "schema_changed=false" >> $GITHUB_OUTPUT
+          fi
+
+          if [ -n "$NOTES_CHANGED" ]; then
+            echo "notes_changed=true" >> $GITHUB_OUTPUT
+            echo "migration_notes.md was updated."
+          else
+            echo "notes_changed=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Block merge unless migration notes are updated
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const schemaChanged = core.getInput('schema_changed') === 'true';
+            const notesChanged = core.getInput('notes_changed') === 'true';
+
+            if (!schemaChanged) {
+              console.log("No schema files modified — merge allowed.");
+              return;
+            }
+
+            if (!notesChanged) {
+              core.setFailed(
+                "Schema files were modified, but schema_registry/migration_notes.md was NOT updated. Update migration notes to document the schema change."
+              );
+            } else {
+              console.log("Schema files modified AND migration notes updated — merge allowed.");
+            }
+        env:
+          schema_changed: ${{ steps.diff.outputs.schema_changed }}
+          notes_changed: ${{ steps.diff.outputs.notes_changed }}

@@ -1,0 +1,12 @@
+{
+  "id": "task-21b90a52-afe5-4432-b829-a0bdc2ba1fdf",
+  "goal_id": "mission_001_swarm_self_diagnostic",
+  "type": "step",
+  "step_index": 3,
+  "description": "Detect any anomalies in task failures, durations, or bot availability.",
+  "status": "pending",
+  "priority": "high",
+  "meta": {
+    "goal_description": "Run a full self-diagnostic of the HomieverseAI swarm and produce a stability report."
+  }
+}

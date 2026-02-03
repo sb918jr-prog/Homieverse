@@ -1,0 +1,51 @@
+name: Block Merge Unless Diagnostics Checklist Complete (Comment-Based)
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize]
+
+jobs:
+  validate-checklist:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Fetch PR comments
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const prNumber = context.issue.number;
+
+            // Fetch all comments on the PR
+            const comments = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: prNumber
+            });
+
+            // Find the bot's checklist comment
+            const checklistComment = comments.data.find(c =>
+              c.user.type === "Bot" &&
+              c.body.includes("Diagnostics Pull Request Checklist")
+            );
+
+            if (!checklistComment) {
+              core.setFailed("No diagnostics checklist comment found. The PR checklist bot must run first.");
+              return;
+            }
+
+            const body = checklistComment.body;
+
+            // Count unchecked boxes: "- [ ]"
+            const unchecked = body.match(/-\s
+
+\[\s\]
+
+/g) || [];
+
+            if (unchecked.length > 0) {
+              core.setFailed(
+                `Diagnostics checklist incomplete: ${unchecked.length} item(s) unchecked in bot comment.`
+              );
+            } else {
+              console.log("All checklist items in bot comment are checked.");
+            }

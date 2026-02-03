@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Homieverse Unified Diagnostics Dashboard</title>
+<style>
+  body {
+    background: #0b0c10;
+    color: #e5e5e5;
+    font-family: system-ui, sans-serif;
+    margin: 0;
+    padding: 0;
+  }
+  header {
+    background: #11131a;
+    padding: 16px 24px;
+    border-bottom: 1px solid #222633;
+  }
+  h1 {
+    margin: 0;
+    font-size: 20px;
+  }
+  .container {
+    padding: 16px 24px 32px;
+  }
+  .section {
+    margin-bottom: 28px;
+  }
+  h2 {
+    margin: 0 0 8px;
+    font-size: 16px;
+    color: #9fa4b5;
+  }
+  .status-ok {
+    color: #4caf50;
+    font-weight: 600;
+  }
+  .status-warn {
+    color: #ff9800;
+    font-weight: 600;
+  }
+  .status-bad {
+    color: #f44336;
+    font-weight: 600;
+  }
+  .timestamp {
+    font-size: 12px;
+    color: #9fa4b5;
+    margin-bottom: 6px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 6px;
+    font-size: 13px;
+  }
+  th, td {
+    padding: 6px 8px;
+    border-bottom: 1px solid #222633;
+  }
+  th {
+    text-align: left;
+    color: #cfd3e6;
+  }
+  .diff {
+    background: #3a1f1f;
+  }
+  .same {
+    background: #1c2a1f;
+  }
+  a {
+    color: #64b5f6;
+    text-decoration: none;
+  }
+  a:hover {
+    text-decoration: underline;
+  }
+  .pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    margin-right: 4px;
+  }
+  .pill-core { background:#283593; }
+  .pill-bot  { background:#004d40; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Homieverse Unified Diagnostics Dashboard</h1>
+</header>
+
+<div class="container">
+
+  <div id="overallStatus" class="section"></div>
+
+  <div id="pipelineCore" class="section"></div>
+
+  <div id="driftSection" class="section"></div>
+
+  <div id="latencySection" class="section"></div>
+
+  <div id="failureSection" class="section"></div>
+
+  <div id="artifactsSection" class="section"></div>
+
+</div>
+
+<script>
+async function loadJSON(name) {
+  const res = await fetch(name + "?t=" + Date.now());
+  if (!res.ok) throw new Error("Missing " + name);
+  return res.json();
+}
+
+function renderOverallStatus(driftSummary, latencySummary, heatmap) {
+  const el = document.getElementById("overallStatus");
+  const now = new Date().toLocaleTimeString();
+
+  let driftBad = driftSummary && driftSummary.has_drift;
+  let slow = false;
+  if (latencySummary && latencySummary.overall) {
+    slow = latencySummary.overall.max > 5; // 5s max as “slow” heuristic
+  }
+
+  let worstBot = null;
+  let worstScore = 0;
+  if (heatmap) {
+    for (const [bot, stats] of Object.entries(heatmap)) {
+      if (stats.failure_score > worstScore) {
+        worstScore = stats.failure_score;
+        worstBot = bot;
+      }
+    }
+  }
+
+  let cls = "status-ok";
+  let msg = "Pipeline stable.";
+  if (driftBad && slow) {
+    cls = "status-bad";
+    msg = "Drift detected and latency elevated.";
+  } else if (driftBad) {
+    cls = "status-warn";
+    msg = "Drift detected vs baseline.";
+  } else if (slow) {
+    cls = "status-warn";
+    msg = "Latency elevated vs normal.";
+  }
+
+  el.innerHTML = `
+    <h2>Overall Status</h2>
+    <div class="timestamp">Last updated: ${now}</div>
+    <div class="${cls}">${msg}</div>
+    <div style="margin-top:6px;font-size:13px;">
+      ${driftBad ? "• Drift: YES<br>" : "• Drift: no<br>"}
+      ${latencySummary && latencySummary.overall ? 
+        "• Max latency: " + latencySummary.overall.max.toFixed(3) + "s<br>" : ""}
+      ${worstBot ? "• Most unstable bot: " + worstBot + " (score " + worstScore + ")" : ""}
+    </div>
+  `;
+}
+
+function renderPipelineCore(baseline, current) {
+  const el = document.getElementById("pipelineCore");
+  const core = ["commander","planner","architect","synthesizer"];
+
+  const baselineOrder = baseline.task_order || [];
+  const currentOrder = current.task_order || [];
+
+  const pills = core.map(bot => {
+    const inBaseline = baselineOrder.includes(bot);
+    const inCurrent = currentOrder.includes(bot);
+    const ok = inBaseline && inCurrent;
+    return `<span class="pill pill-core">${bot}${ok ? "" : " ⚠"}</span>`;
+  }).join(" ");
+
+  el.innerHTML = `
+    <h2>Core Pipeline Chain</h2>
+    <div style="font-size:13px;margin-bottom:4px;">
+      ${pills}
+    </div>
+    <div style="font-size:12px;color:#9fa4b5;">
+      Baseline order: ${baselineOrder.join(" → ") || "(none)"}<br>
+      Current order: ${currentOrder.join(" → ") || "(none)"}
+    </div>
+  `;
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Homieverse Unified Diagnostics Dashboard</title>
+
+<style>
+  body {
+    background: #0b0c10;
+    color: #e5e5e5;
+    font-family: system-ui, sans-serif;
+    margin: 0;
+    padding: 0;
+  }
+  header {
+    background: #11131a;
+    padding: 16px 24px;
+    border-bottom: 1px solid #222633;
+  }
+  h1 {
+    margin: 0;
+    font-size: 20px;
+  }
+  .container {
+    padding: 16px 24px 32px;
+  }
+  .section {
+    margin-bottom: 28px;
+  }
+  h2 {
+    margin: 0 0 8px;
+    font-size: 16px;
+    color: #9fa4b5;
+  }
+  h3 {
+    margin-top: 12px;
+    color: #cfd3e6;
+  }
+  .status-ok {
+    color: #4caf50;
+    font-weight: 600;
+  }
+  .status-warn {
+    color: #ff9800;
+    font-weight: 600;
+  }
+  .status-bad {
+    color: #f44336;
+    font-weight: 600;
+  }
+  .timestamp {
+    font-size: 12px;
+    color: #9fa4b5;
+    margin-bottom: 6px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 6px;
+    font-size: 13px;
+  }
+  th, td {
+    padding: 6px 8px;
+    border-bottom: 1px solid #222633;
+  }
+  th {
+    text-align: left;
+    color: #cfd3e6;
+  }
+  .diff {
+    background: #3a1f1f;
+  }
+  .same {
+    background: #1c2a1f;
+  }
+  a {
+    color: #64b5f6;
+    text-decoration: none;
+  }
+  a:hover {
+    text-decoration: underline;
+  }
+  .pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    margin-right: 4px;
+  }
+  .pill-core { background:#283593; }
+  .pill-bot  { background:#004d40; }
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>Homieverse Unified Diagnostics Dashboard</h1>
+</header>
+
+<div class="container">
+
+  <div id="overallStatus" class="section"></div>
+
+  <div id="pipelineCore" class="section"></div>
+
+  <div id="driftSection" class="section"></div>
+
+  <div id="driftDiffSection" class="section"></div>
+
+  <div id="latencySection" class="section"></div>
+
+  <div id="failureSection" class="section"></div>
+
+  <div id="artifactsSection" class="section"></div>
+
+</div>
+
+<script>
+async function loadJSON(name) {
+  const res = await fetch(name + "?t=" + Date.now());
+  if (!res.ok) throw new Error("Missing " + name);
+  return res.json();
+}
+
+/* -----------------------------------------------------------
+   OVERALL STATUS
+----------------------------------------------------------- */
+function renderOverallStatus(driftSummary, latencySummary, heatmap) {
+  const el = document.getElementById("overallStatus");
+  const now = new Date().toLocaleTimeString();
+
+  let driftBad = driftSummary && driftSummary.has_drift;
+  let slow = false;
+  if (latencySummary && latencySummary.overall) {
+    slow = latencySummary.overall.max > 5;
+  }
+
+  let worstBot = null;
+  let worstScore = 0;
+  if (heatmap) {
+    for (const [bot, stats] of Object.entries(heatmap)) {
+      if (stats.failure_score > worstScore) {
+        worstScore = stats.failure_score;
+        worstBot = bot;
+      }
+    }
+  }
+
+  let cls = "status-ok";
+  let msg = "Pipeline stable.";
+  if (driftBad && slow) {
+    cls = "status-bad";
+    msg = "Drift detected and latency elevated.";
+  } else if (driftBad) {
+    cls = "status-warn";
+    msg = "Drift detected vs baseline.";
+  } else if (slow) {
+    cls = "status-warn";
+    msg = "Latency elevated vs normal.";
+  }
+
+  el.innerHTML = `
+    <h2>Overall Status</h2>
+    <div class="timestamp">Last updated: ${now}</div>
+    <div class="${cls}">${msg}</div>
+    <div style="margin-top:6px;font-size:13px;">
+      ${driftBad ? "• Drift: YES<br>" : "• Drift: no<br>"}
+      ${latencySummary && latencySummary.overall ? 
+        "• Max latency: " + latencySummary.overall.max.toFixed(3) + "s<br>" : ""}
+      ${worstBot ? "• Most unstable bot: " + worstBot + " (score " + worstScore + ")" : ""}
+    </div>
+  `;
+}
+
+/* -----------------------------------------------------------
+   PIPELINE CORE
+----------------------------------------------------------- */
+function renderPipelineCore(baseline, current) {
+  const el = document.getElementById("pipelineCore");
+  const core = ["commander","planner","architect","synthesizer"];
+
+  const baselineOrder = baseline.task_order || [];
+  const currentOrder = current.task_order || [];
+
+  const pills = core.map(bot => {
+    const inBaseline = baselineOrder.includes(bot);
+    const inCurrent = currentOrder.includes(bot);
+    const ok = inBaseline && inCurrent;
+    return `<span class="pill pill-core">${bot}${ok ? "" : " ⚠"}</span>`;
+  }).join(" ");
+
+  el.innerHTML = `
+    <h2>Core Pipeline Chain</h2>
+    <div style="font-size:13px;margin-bottom:4px;">
+      ${pills}
+    </div>
+    <div style="font-size:12px;color:#9fa4b5;">
+      Baseline order: ${baselineOrder.join(" → ") || "(none)"}<br>
+      Current order: ${currentOrder.join(" → ") || "(none)"}
+    </div>
+  `;
+}
+
+/* -----------------------------------------------------------
+   DRIFT SUMMARY
+----------------------------------------------------------- */
+function renderDrift(driftSummary) {
+  const el = document.getElementById("driftSection");
+  if (!driftSummary) {
+    el.innerHTML = `<h2>Drift Summary</h2><div style="font-size:13px;">No drift_summary.json found.</div>`;
+    return;
+  }
+
+  let html = `<h2>Drift Summary</h2>`;
+  if (!driftSummary.has_drift) {
+    html += `<div style="font-size:13px;">No drift detected vs baseline.</div>`;
+  } else {
+    html += `<div class="status-warn" style="margin-bottom:6px;">Drift detected.</div>`;
+
+    if (driftSummary.task_order_drift) {
+      html += `
+        <div style="font-size:13px;margin-bottom:4px;">
+          <b>Task order drift</b><br>
+          Baseline: ${driftSummary.task_order_drift.baseline.join(" → ")}<br>
+          Current: ${driftSummary.task_order_drift.current.join(" → ")}
+        </div>`;
+    }
+
+    if (driftSummary.response_order_drift) {
+      html += `
+        <div style="font-size:13px;margin-bottom:4px;">
+          <b>Response order drift</b><br>
+          Baseline: ${driftSummary.response_order_drift.baseline.join(" → ")}<br>
+          Current: ${driftSummary.response_order_drift.current.join(" → ")}
+        </div>`;
+    }
+
+    if (driftSummary.registration_drift) {
+      html += `
+        <div style="font-size:13px;margin-bottom:4px;">
+          <b>Registration drift</b><br>
+          Baseline: ${driftSummary.registration_drift.baseline.join(", ")}<br>
+          Current: ${driftSummary.registration_drift.current.join(", ")}
+        </div>`;
+    }
+
+    if (driftSummary.crash_drift && driftSummary.crash_drift.length) {
+      html += `
+        <div style="font-size:13px;margin-bottom:4px;">
+          <b>Crash count drift</b><br>`;
+      driftSummary.crash_drift.forEach(c => {
+        html += `${c.bot}: baseline=${c.baseline}, current=${c.current}<br>`;
+      });
+      html += `</div>`;
+    }
+  }
+
+  el.innerHTML = html;
+}
+
+/* -----------------------------------------------------------
+   DRIFT DIFF VISUALIZER (FULLY EMBEDDED)
+----------------------------------------------------------- */
+function renderDriftDiff(baseline, current) {
+  const el = document.getElementById("driftDiffSection");
+
+  function listDiff(title, a, b) {
+    const maxLen = Math.max(a.length, b.length);
+    let rows = "";
+    for (let i = 0; i < maxLen; i++) {
+      const A = a[i] || "";
+      const B = b[i] || "";
+      const cls = A === B ? "same" : "diff";
+      rows += `
+        <tr class="${cls}">
+          <td>${A}</td>
+          <td>${B}</td>
+        </tr>`;
+    }
+    return `
+      <h3>${title}</h3>
+      <table>
+        <tr><th>Baseline</th><th>Current</th></tr>
+        ${rows}
+      </table>
+    `;
+  }
+
+  function dictDiff(title, a, b) {
+    const keys = Array.from(new Set([...Object.keys(a), ...Object.keys(b)])).sort();
+    let rows = "";
+    for (const k of keys) {
+      const A = a[k] ?? 0;
+      const B = b[k] ?? 0;
+      const cls = A === B ? "same" : "diff";
+      rows += `
+        <tr class="${cls}">
+          <td>${k}</td>
+          <td>${A}</td>
+          <td>${B}</td>
+        </tr>`;
+    }
+    return `
+      <h3>${title}</h3>
+      <table>
+        <tr><th>Bot</th><th>Baseline</th><th>Current</th></tr>
+        ${rows}
+      </table>
+    `;
+  }
+
+  el.innerHTML = `
+    <h2>Drift Diff (Baseline vs Current)</h2>
+    ${listDiff("Task Order", baseline.task_order, current.task_order)}
+    ${listDiff("Response Order", baseline.response_order, current.response_order)}
+    ${listDiff("Registration Order", baseline.registrations, current.registrations)}
+    ${dictDiff("Crash Counts", baseline.crashes, current.crashes)}
+  `;
+}
+
+/* -----------------------------------------------------------
+   LATENCY PROFILE
+----------------------------------------------------------- */
+function renderLatency(latencySummary) {
+  const el = document.getElementById("latencySection");
+  if (!latencySummary) {
+    el.innerHTML = `<h2>Latency Profile</h2><div style="font-size:13px;">No latency_summary.json found.</div>`;
+    return;
+  }
+
+  const overall = latencySummary.overall || {};
+  const perBot = latencySummary.per_bot || {};
+
+  let html = `<h2>Latency Profile</h2>`;
+  html += `
+    <div style="font-size:13px;margin-bottom:6px;">
+      Overall — count: ${overall.count || 0},
+      avg: ${(overall.avg || 0).toFixed(3)}s,
+      median: ${(overall.median || 0).toFixed(3)}s,
+      max: ${(overall.max || 0).toFixed(3)}s
+    </div>`;
+
+  html += `<table>
+    <tr><th>Bot</th><th>Count</th><th>Avg (s)</th><th>Median (s)</th><th>Max (s)</th><th>Min (s)</th></tr>`;
+
+  Object.entries(perBot).forEach(([bot, stats]) => {
+    html += `
+      <tr>
+        <td>${bot}</td>
+        <td>${stats.count}</td>
+        <td>${stats.avg.toFixed(3)}</td>
+        <td>${stats.median.toFixed(3)}</td>
+        <td>${stats.max.toFixed(3)}</td>
+        <td>${stats.min.toFixed(3)}</td>
+      </tr>`;
+  });
+
+  html += `</table>`;
+  el.innerHTML = html;
+}
+
+/* -----------------------------------------------------------
+   FAILURE HEATMAP
+----------------------------------------------------------- */
+function renderFailureHeatmap(heatmap) {
+  const el = document.getElementById("failureSection");
+  if (!heatmap) {
+    el.innerHTML = `<h2>Failure Heatmap</h2><div style="font-size:13px;">No failure_heatmap.json found.</div>`;
+    return;
+  }
+
+  let maxScore = 0;
+  Object.values(heatmap).forEach(v => { if (v.failure_score > maxScore) maxScore = v.failure_score; });
+
+  function bar(score) {
+    if (!maxScore) return "";
+    const width = 20;
+    const filled = Math.round((score / maxScore) * width);
+    return "█".repeat(filled) + " ".repeat(width - filled);
+  }
+
+  let html = `<h2>Failure Heatmap</h2>`;
+  html += `<table>
+    <tr><th>Bot</th><th>Reg</th><th>Tasks</th><th>Resp</th><th>Miss</th><th>Crash</th><th>Score</th><th>Heat</th></tr>`;
+
+  Object.entries(heatmap)
+    .sort((a,b) => b[1].failure_score - a[1].failure_score)
+    .forEach(([bot, stats]) => {
+      html += `
+        <tr>
+          <td>${bot}</td>
+          <td>${stats.registered ? "Y" : "N"}</td>
+          <td>${stats.tasks}</td>
+          <td>${stats.responses}</td>
+          <td>${stats.missing_responses}</td>
+          <td>${stats.crashes}</td>
+          <td>${stats.failure_score}</td>
+          <td><pre>${bar(stats.failure_score)}</pre></td>
+        </tr>`;
+    });
+
+  html += `</table>`;
+  el.innerHTML = html;
+}
+
+/* -----------------------------------------------------------
+   ARTIFACTS
+----------------------------------------------------------- */
+function renderArtifacts() {
+  const el = document.getElementById("artifactsSection");
+  el.innerHTML = `
+    <h2>Artifacts</h2>
+    <div style="font-size:13px;">
+      • <a href="pipeline_trace.log" target="_blank">pipeline_trace.log</a><br>
+      • <a href="pipeline_drift.mp4" target="_blank">pipeline_drift.mp4</a><br>
+      • <a href="pipeline_drift.html" target="_blank">Pipeline Drift HTML Diff</a><br>
+      • <a href="pipeline_drift_dashboard.html" target="_blank">Pipeline Drift Dashboard</a>
+    </div>
+  `;
+}
+
+/* -----------------------------------------------------------
+   REFRESH LOOP
+----------------------------------------------------------- */
+async function refresh() {
+  try {
+    const [baseline, current, latency, heatmap, drift] = await Promise.all([
+      loadJSON("baseline.json"),
+      loadJSON("current_signature.json"),
+      loadJSON("latency_summary.json").catch(() => null),
+      loadJSON("failure_heatmap.json").catch(() => null),
+      loadJSON("drift_summary.json").catch(() => null),
+    ]);
+
+    renderOverallStatus(drift, latency, heatmap);
+    renderPipelineCore(baseline, current);
+    renderDrift(drift);
+    renderDriftDiff(baseline, current);
+    renderLatency(latency);
+    renderFailureHeatmap(heatmap);
+    renderArtifacts();
+
+  } catch (e) {
+    console.error(e);
+    document.getElementById("overallStatus").innerHTML =
+      `<h2>Overall Status</h2><div style="font-size:13px;color:#f44336;">Missing one or more core JSON artifacts.</div>`;
+  }
+}
+
+setInterval(refresh, 3000);
+refresh();
+</script>
+
+</body>
+</html>

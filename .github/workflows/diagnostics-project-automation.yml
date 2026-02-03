@@ -1,0 +1,35 @@
+name: Diagnostics Project Automation
+
+on:
+  issues:
+    types: [opened, labeled, unlabeled, closed]
+  pull_request:
+    types: [opened, labeled, unlabeled, closed]
+
+jobs:
+  automate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Move to "Todo" when labeled
+        if: contains(github.event.issue.labels.*.name, 'todo')
+        uses: actions/add-to-project@v0.5.0
+        with:
+          project-url: https://github.com/<YOUR-USER>/<YOUR-REPO>/projects/1
+          labeled: todo
+          column: Todo
+
+      - name: Move to "In Progress" when labeled
+        if: contains(github.event.issue.labels.*.name, 'in-progress')
+        uses: actions/add-to-project@v0.5.0
+        with:
+          project-url: https://github.com/<YOUR-USER>/<YOUR-REPO>/projects/1
+          labeled: in-progress
+          column: In Progress
+
+      - name: Move to "Done" when closed
+        if: github.event.issue.state == 'closed'
+        uses: actions/add-to-project@v0.5.0
+        with:
+          project-url: https://github.com/<YOUR-USER>/<YOUR-REPO>/projects/1
+          column: Done

@@ -1,0 +1,70 @@
+name: Block Merge If Schema Files Change Without Migration Scripts
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize]
+
+jobs:
+  schema-guard:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out PR content
+        uses: actions/checkout@v4
+
+      - name: Detect modified schema files and migration scripts
+        id: diff
+        run: |
+          # Fetch base branch for comparison
+          git fetch origin ${{ github.event.pull_request.base.ref }} --depth=1
+
+          # List changed files
+          git diff --name-only FETCH_HEAD ${{ github.sha }} > changed_files.txt
+
+          echo "Changed files:"
+          cat changed_files.txt
+
+          # Detect schema changes
+          SCHEMA_CHANGED=$(grep -E '^schema_registry/v[0-9]+\.[0-9]+/.*\.json$' changed_files.txt || true)
+
+          # Detect migration scripts
+          MIGRATION_ADDED=$(grep -E '^schema_registry/migrate_.*\.py$' changed_files.txt || true)
+
+          if [ -n "$SCHEMA_CHANGED" ]; then
+            echo "schema_changed=true" >> $GITHUB_OUTPUT
+            echo "Modified schema files:"
+            echo "$SCHEMA_CHANGED"
+          else
+            echo "schema_changed=false" >> $GITHUB_OUTPUT
+          fi
+
+          if [ -n "$MIGRATION_ADDED" ]; then
+            echo "migration_added=true" >> $GITHUB_OUTPUT
+            echo "Migration scripts added:"
+            echo "$MIGRATION_ADDED"
+          else
+            echo "migration_added=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Block merge unless migration scripts exist
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const schemaChanged = core.getInput('schema_changed') === 'true';
+            const migrationAdded = core.getInput('migration_added') === 'true';
+
+            if (!schemaChanged) {
+              console.log("No schema files modified — merge allowed.");
+              return;
+            }
+
+            if (!migrationAdded) {
+              core.setFailed(
+                "Schema files were modified, but no migration script was added. Add a migration script under schema_registry/ to proceed."
+              );
+            } else {
+              console.log("Schema files modified AND migration script added — merge allowed.");
+            }
+        env:
+          schema_changed: ${{ steps.diff.outputs.schema_changed }}
+          migration_added: ${{ steps.diff.outputs.migration_added }}

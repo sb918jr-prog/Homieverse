@@ -1,0 +1,46 @@
+
+
+import json
+from typing import Any, Dict
+
+from orchestrator.core.commander_core import execute_commander_task
+
+
+async def handle_commander(ws, parsed: Dict[str, Any]) -> str:
+    """
+    Orchestrator handler for `commander:` commands.
+
+    Expected parsed structure:
+      {
+        "prefix": "commander",
+        "action": "<string>",
+        "args": { ... },   # optional
+        "request_id": "<uuid>"  # HUD sends this
+      }
+    """
+    action = parsed["action"]
+    args = parsed.get("args", {})
+    request_id = parsed.get("request_id")
+
+    # Emit a low-level event so other bots can react if needed
+    await ws.send(json.dumps({
+        "type": "commander_task",
+        "payload": {
+            "action": action,
+            "args": args
+        }
+    }))
+
+    # Execute the commander task
+    summary = await execute_commander_task(ws, action, args)
+
+    # Send response back to HUD
+    await ws.send(json.dumps({
+        "type": "response",
+        "bot_name": "commander",
+        "status": "success",
+        "result": summary,
+        "request_id": request_id
+    }))
+
+    return summary

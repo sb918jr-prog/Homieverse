@@ -1,0 +1,23 @@
+{
+  "active": true,
+  "goals": [
+    {
+      "id": "goal_001",
+      "text": "Build Core System Architecture \u2014 Design and implement the foundational modules for the Jarvis multi-bot ecosystem.",
+      "priority": 1,
+      "generated": true
+    },
+    {
+      "id": "goal_002",
+      "text": "Implement API Layer \u2014 Create API endpoints for internal bot communication and external integrations.",
+      "priority": 2,
+      "generated": true
+    },
+    {
+      "id": "goal_003",
+      "text": "Generate UI Components \u2014 Build UI scaffolding for dashboards, controls, and monitoring.",
+      "priority": 2,
+      "generated": true
+    }
+  ]
+}

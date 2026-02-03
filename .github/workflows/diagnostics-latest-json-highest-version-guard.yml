@@ -1,0 +1,79 @@
+name: Block Merge If latest.json Does Not Match Highest Schema Version
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize]
+
+jobs:
+  latest-json-highest-version-guard:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out PR content
+        uses: actions/checkout@v4
+
+      - name: Detect schema changes and latest.json update
+        id: diff
+        run: |
+          git fetch origin ${{ github.event.pull_request.base.ref }} --depth=1
+          git diff --name-only FETCH_HEAD ${{ github.sha }} > changed_files.txt
+
+          echo "Changed files:"
+          cat changed_files.txt
+
+          SCHEMA_CHANGED=$(grep -E '^schema_registry/v[0-9]+\.[0-9]+/.*\.json$' changed_files.txt || true)
+          LATEST_CHANGED=$(grep -E '^schema_registry/latest.json$' changed_files.txt || true)
+
+          echo "schema_changed=${SCHEMA_CHANGED:+true}" >> $GITHUB_OUTPUT
+          echo "latest_changed=${LATEST_CHANGED:+true}" >> $GITHUB_OUTPUT
+
+      - name: Validate latest.json points to highest version
+        if: steps.diff.outputs.schema_changed == 'true'
+        run: |
+          echo "Validating latest.json..."
+
+          if [ "${{ steps.diff.outputs.latest_changed }}" != "true" ]; then
+            echo "ERROR: Schema changed but latest.json was NOT updated."
+            exit 1
+          fi
+
+          if [ ! -f schema_registry/latest.json ]; then
+            echo "ERROR: latest.json does not exist."
+            exit 1
+          fi
+
+          # Extract version from latest.json
+          VERSION=$(jq -r '.version // empty' schema_registry/latest.json 2>/dev/null)
+
+          if [ -z "$VERSION" ]; then
+            echo "ERROR: latest.json missing required 'version' field."
+            exit 1
+          fi
+
+          if [[ ! "$VERSION" =~ ^v[0-9]+\.[0-9]+$ ]]; then
+            echo "ERROR: latest.json 'version' field is not a valid schema version (expected vX.Y)."
+            exit 1
+          fi
+
+          # Determine highest version folder in schema_registry/
+          HIGHEST=$(ls -1 schema_registry | grep -E '^v[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
+
+          if [ -z "$HIGHEST" ]; then
+            echo "ERROR: No versioned schema folders found in schema_registry/."
+            exit 1
+          fi
+
+          echo "latest.json version: $VERSION"
+          echo "Highest version folder: $HIGHEST"
+
+          if [ "$VERSION" != "$HIGHEST" ]; then
+            echo "ERROR: latest.json points to '$VERSION' but highest version folder is '$HIGHEST'."
+            exit 1
+          fi
+
+          echo "SUCCESS: latest.json correctly points to highest version folder."
+
+      - name: No schema changes — skip validation
+        if: steps.diff.outputs.schema_changed == 'false'
+        run: |
+          echo "No schema changes — skipping latest.json highest-version validation."

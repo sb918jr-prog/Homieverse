@@ -1,0 +1,19 @@
+{
+  "id": "task-c9273c4f-e071-4945-a733-03d869c63a69",
+  "title": "[DEBUGGER] Generate UI Components \u2014 Build UI scaffolding for dashboards, controls, and moni",
+  "details": "Goal: Generate UI Components \u2014 Build UI scaffolding for dashboards, controls, and monitoring.\n\nStage: Debug and validate the implementation for this goal.",
+  "priority": 2,
+  "status": "blocked",
+  "tags": [
+    "debug"
+  ],
+  "origin": "autonomy_engine",
+  "parent_task_id": "goal_003",
+  "pipeline_id": "pipe-54d5c259-abff-4026-9a8d-8509852ef111",
+  "pipeline_stage_index": 2,
+  "depends_on": [
+    "task-e2808451-8795-405e-a707-949f1e972392"
+  ],
+  "created_at": 1769397430.056508,
+  "updated_at": 1769397430.056508
+}

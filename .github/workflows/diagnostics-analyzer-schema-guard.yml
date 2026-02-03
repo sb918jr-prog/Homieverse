@@ -1,0 +1,62 @@
+name: Block Merge If Analyzer Files Modified Without Schema Approval
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize]
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out PR content
+        uses: actions/checkout@v4
+
+      - name: Detect modified analyzer files
+        id: diff
+        run: |
+          # List all modified files in the PR
+          git fetch origin ${{ github.event.pull_request.base.ref }} --depth=1
+          git diff --name-only FETCH_HEAD ${{ github.sha }} > changed_files.txt
+
+          echo "Changed files:"
+          cat changed_files.txt
+
+          # Detect if any analyzer files were touched
+          ANALYZER_CHANGED=$(grep -E '^diagnostics/(pipeline_.*|.*analyzer.*)\.py$' changed_files.txt || true)
+
+          if [ -n "$ANALYZER_CHANGED" ]; then
+            echo "analyzers_modified=true" >> $GITHUB_OUTPUT
+            echo "Modified analyzer files:"
+            echo "$ANALYZER_CHANGED"
+          else
+            echo "analyzers_modified=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Block merge unless schema-approved label is present
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const modified = core.getInput('analyzers_modified', { required: false }) === 'true';
+
+            if (!modified) {
+              console.log("No analyzer files modified — merge allowed.");
+              return;
+            }
+
+            const labels = context.payload.pull_request.labels.map(l => l.name);
+
+            const hasApproval =
+              labels.includes("schema-approved") ||
+              labels.includes("protocol-approved") ||
+              labels.includes("schema-change");
+
+            if (!hasApproval) {
+              core.setFailed(
+                "Analyzer files were modified, but no schema-approval label is present. Add one of: schema-approved, protocol-approved, schema-change."
+              );
+            } else {
+              console.log("Analyzer files modified, but schema approval label is present — merge allowed.");
+            }
+        env:
+          analyzers_modified: ${{ steps.diff.outputs.analyzers_modified }}

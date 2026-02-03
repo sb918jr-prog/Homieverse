@@ -1,0 +1,4 @@
+If anything errors:
+1. Delete the .cache folder
+2. Re-run the installer
+3. Try `homie demo` again

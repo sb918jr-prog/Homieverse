@@ -1,0 +1,148 @@
+name: Unified Schema Evolution Guardrail With Full Pipeline E2E Run
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize]
+
+jobs:
+  schema-pipeline-e2e-guard:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out PR content
+        uses: actions/checkout@v4
+
+      - name: Install Python dependencies
+        run: |
+          pip install jsonschema
+
+      - name: Detect schema changes and required artifacts
+        id: diff
+        run: |
+          git fetch origin ${{ github.event.pull_request.base.ref }} --depth=1
+          git diff --name-only FETCH_HEAD ${{ github.sha }} > changed_files.txt
+
+          echo "Changed files:"
+          cat changed_files.txt
+
+          SCHEMA_CHANGED=$(grep -E '^schema_registry/v[0-9]+\.[0-9]+/.*\.json$' changed_files.txt || true)
+          LATEST_CHANGED=$(grep -E '^schema_registry/latest.json$' changed_files.txt || true)
+          NOTES_CHANGED=$(grep -E '^schema_registry/migration_notes\.md$' changed_files.txt || true)
+          MIGRATION_SCRIPT_CHANGED=$(grep -E '^schema_registry/migrate_.*\.py$' changed_files.txt || true)
+
+          echo "schema_changed=${SCHEMA_CHANGED:+true}" >> $GITHUB_OUTPUT
+          echo "latest_changed=${LATEST_CHANGED:+true}" >> $GITHUB_OUTPUT
+          echo "notes_changed=${NOTES_CHANGED:+true}" >> $GITHUB_OUTPUT
+          echo "migration_script_changed=${MIGRATION_SCRIPT_CHANGED:+true}" >> $GITHUB_OUTPUT
+
+      - name: Enforce unified schema guardrail
+        if: steps.diff.outputs.schema_changed == 'true'
+        run: |
+          echo "Schema changes detected — enforcing unified guardrail."
+
+          if [ "${{ steps.diff.outputs.latest_changed }}" != "true" ]; then
+            echo "ERROR: latest.json was NOT updated."
+            exit 1
+          fi
+
+          if [ "${{ steps.diff.outputs.notes_changed }}" != "true" ]; then
+            echo "ERROR: migration_notes.md was NOT updated."
+            exit 1
+          fi
+
+          if [ "${{ steps.diff.outputs.migration_script_changed }}" != "true" ]; then
+            echo "ERROR: No migration script (migrate_*.py) was added or updated."
+            exit 1
+          fi
+
+          if [ ! -f schema_registry/latest.json ]; then
+            echo "ERROR: latest.json does not exist."
+            exit 1
+          fi
+
+          VERSION=$(jq -r '.version // empty' schema_registry/latest.json 2>/dev/null)
+
+          if [ -z "$VERSION" ]; then
+            echo "ERROR: latest.json missing required 'version' field."
+            exit 1
+          fi
+
+          if [[ ! "$VERSION" =~ ^v[0-9]+\.[0-9]+$ ]]; then
+            echo "ERROR: latest.json 'version' field is not a valid schema version (expected vX.Y)."
+            exit 1
+          fi
+
+          HIGHEST=$(ls -1 schema_registry | grep -E '^v[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
+
+          if [ "$VERSION" != "$HIGHEST" ]; then
+            echo "ERROR: latest.json points to '$VERSION' but highest version folder is '$HIGHEST'."
+            exit 1
+          fi
+
+          echo "latest.json correctly points to highest version folder."
+
+      - name: Validate schema JSON files against master meta-schema
+        if: steps.diff.outputs.schema_changed == 'true'
+        run: |
+          META="schema_registry/meta_schema.json"
+
+          if [ ! -f "$META" ]; then
+            echo "ERROR: Master meta-schema not found at schema_registry/meta_schema.json"
+            exit 1
+          fi
+
+          SCHEMA_DIR="schema_registry/$VERSION"
+
+          if [ ! -d "$SCHEMA_DIR" ]; then
+            echo "ERROR: Schema directory $SCHEMA_DIR does not exist."
+            exit 1
+          fi
+
+          for FILE in $SCHEMA_DIR/*.json; do
+            echo "Validating $FILE against meta-schema..."
+
+            python3 - <<EOF
+import json, sys
+from jsonschema import validate, ValidationError
+
+meta = json.load(open("$META"))
+schema = json.load(open("$FILE"))
+
+try:
+    validate(instance=schema, schema=meta)
+except ValidationError as e:
+    print("ERROR: Schema validation failed for $FILE")
+    print(e)
+    sys.exit(1)
+EOF
+
+            if [ $? -ne 0 ]; then exit 1; fi
+          done
+
+          echo "All schema JSON files validated successfully."
+
+      - name: Run full diagnostics pipeline end-to-end
+        if: steps.diff.outputs.schema_changed == 'true'
+        run: |
+          echo "Running full diagnostics pipeline against schema version: $VERSION"
+
+          SCHEMA_DIR="schema_registry/$VERSION"
+
+          # Swap this to your real orchestrator entrypoint if different
+          python3 diagnostics/pipeline_runner.py --schema "$SCHEMA_DIR" > pipeline_output.txt 2>&1
+
+          STATUS=$?
+
+          if [ $STATUS -ne 0 ]; then
+            echo "ERROR: Full diagnostics pipeline failed with exit code $STATUS"
+            echo "Output:"
+            cat pipeline_output.txt
+            exit 1
+          fi
+
+          echo "Full diagnostics pipeline completed successfully."
+
+      - name: No schema changes — skip pipeline run
+        if: steps.diff.outputs.schema_changed == 'false'
+        run: |
+          echo "No schema changes — skipping full diagnostics pipeline run."

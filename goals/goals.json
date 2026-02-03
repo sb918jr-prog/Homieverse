@@ -1,0 +1,14 @@
+[
+  {
+    "id": "mission_001_swarm_self_diagnostic",
+    "description": "Run a full self-diagnostic of the HomieverseAI swarm and produce a stability report.",
+    "priority": "high",
+    "steps": [
+      "Collect current bot online/offline status and recent heartbeat data.",
+      "Scan recent autonomy, knowledge_sync, and stability logs for errors and warnings.",
+      "Detect any anomalies in task failures, durations, or bot availability.",
+      "Summarize overall swarm health, including stability, error rates, and offline components.",
+      "Write a human-readable stability report to the reports directory."
+    ]
+  }
+]

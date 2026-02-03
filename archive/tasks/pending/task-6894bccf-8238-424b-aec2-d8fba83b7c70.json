@@ -1,0 +1,20 @@
+{
+  "id": "task-6894bccf-8238-424b-aec2-d8fba83b7c70",
+  "title": "[ARCHITECT] Implement API Layer \u2014 Create API endpoints for internal bot communication and ex",
+  "details": "Goal: Implement API Layer \u2014 Create API endpoints for internal bot communication and external integrations.\n\nStage: Design the system architecture for this goal.",
+  "priority": 2,
+  "status": "pending",
+  "tags": [
+    "architecture"
+  ],
+  "origin": "autonomy_engine",
+  "parent_task_id": "goal_002",
+  "pipeline_id": "pipe-4ea7119a-c64a-453f-8d71-42f18c61b9d1",
+  "pipeline_stage_index": 0,
+  "depends_on": [],
+  "created_at": 1769397430.0540123,
+  "updated_at": 1769397430.0540123,
+  "error": "agent_reasoning_cycle() got an unexpected keyword argument 'memory'",
+  "retries": 3,
+  "recovered": true
+}

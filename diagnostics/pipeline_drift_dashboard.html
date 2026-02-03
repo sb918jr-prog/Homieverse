@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Homieverse Pipeline Drift Dashboard</title>
+<style>
+    body {
+        background: #0b0c10;
+        color: #e5e5e5;
+        font-family: system-ui, sans-serif;
+        margin: 0;
+        padding: 0;
+    }
+    header {
+        background: #11131a;
+        padding: 20px;
+        border-bottom: 1px solid #222633;
+    }
+    h1 {
+        margin: 0;
+        font-size: 22px;
+    }
+    .container {
+        padding: 20px;
+    }
+    .section {
+        margin-bottom: 30px;
+    }
+    h2 {
+        color: #9fa4b5;
+        margin-bottom: 10px;
+    }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 10px;
+    }
+    th, td {
+        padding: 8px;
+        border-bottom: 1px solid #222633;
+        font-size: 14px;
+    }
+    .same {
+        background: #1c2a1f;
+    }
+    .diff {
+        background: #3a1f1f;
+    }
+    .status-ok {
+        color: #4caf50;
+        font-weight: bold;
+    }
+    .status-drift {
+        color: #f44336;
+        font-weight: bold;
+    }
+    .timestamp {
+        font-size: 12px;
+        color: #9fa4b5;
+        margin-bottom: 10px;
+    }
+</style>
+</head>
+<body>
+
+<header>
+    <h1>Homieverse Pipeline Drift Dashboard</h1>
+</header>
+
+<div class="container">
+
+    <div id="status" class="section"></div>
+
+    <div id="taskOrder" class="section"></div>
+    <div id="responseOrder" class="section"></div>
+    <div id="registrations" class="section"></div>
+    <div id="crashes" class="section"></div>
+
+</div>
+
+<script>
+async function loadJSON(path) {
+    const response = await fetch(path + "?t=" + Date.now());
+    return await response.json();
+}
+
+function renderListDiff(title, baseline, current) {
+    let html = `
+        <h2>${title}</h2>
+        <table>
+            <tr><th>Baseline</th><th>Current</th></tr>
+    `;
+
+    const maxLen = Math.max(baseline.length, current.length);
+    for (let i = 0; i < maxLen; i++) {
+        const b = baseline[i] || "";
+        const c = current[i] || "";
+        const cls = b === c ? "same" : "diff";
+        html += `
+            <tr class="${cls}">
+                <td>${b}</td>
+                <td>${c}</td>
+            </tr>
+        `;
+    }
+
+    html += "</table>";
+    return html;
+}
+
+function renderDictDiff(title, baseline, current) {
+    let html = `
+        <h2>${title}</h2>
+        <table>
+            <tr><th>Bot</th><th>Baseline</th><th>Current</th></tr>
+    `;
+
+    const keys = new Set([...Object.keys(baseline), ...Object.keys(current)]);
+    for (let k of keys) {
+        const b = baseline[k] || 0;
+        const c = current[k] || 0;
+        const cls = b === c ? "same" : "diff";
+        html += `
+            <tr class="${cls}">
+                <td>${k}</td>
+                <td>${b}</td>
+                <td>${c}</td>
+            </tr>
+        `;
+    }
+
+    html += "</table>";
+    return html;
+}
+
+function detectDrift(baseline, current) {
+    let drift = false;
+
+    if (JSON.stringify(baseline.task_order) !== JSON.stringify(current.task_order))
+        drift = true;
+
+    if (JSON.stringify(baseline.response_order) !== JSON.stringify(current.response_order))
+        drift = true;
+
+    if (JSON.stringify(baseline.registrations) !== JSON.stringify(current.registrations))
+        drift = true;
+
+    const keys = new Set([...Object.keys(baseline.crashes), ...Object.keys(current.crashes)]);
+    for (let k of keys) {
+        if ((baseline.crashes[k] || 0) !== (current.crashes[k] || 0))
+            drift = true;
+    }
+
+    return drift;
+}
+
+async function updateDashboard() {
+    try {
+        const baseline = await loadJSON("baseline.json");
+        const current = await loadJSON("current_signature.json");
+
+        const drift = detectDrift(baseline, current);
+
+        document.getElementById("status").innerHTML = `
+            <h2>Pipeline Status</h2>
+            <div class="timestamp">Last updated: ${new Date().toLocaleTimeString()}</div>
+            <div class="${drift ? "status-drift" : "status-ok"}">
+                ${drift ? "⚠ DRIFT DETECTED" : "✓ Pipeline Stable"}
+            </div>
+        `;
+
+        document.getElementById("taskOrder").innerHTML =
+            renderListDiff("Task Order", baseline.task_order, current.task_order);
+
+        document.getElementById("responseOrder").innerHTML =
+            renderListDiff("Response Order", baseline.response_order, current.response_order);
+
+        document.getElementById("registrations").innerHTML =
+            renderListDiff("Registration Order", baseline.registrations, current.registrations);
+
+        document.getElementById("crashes").innerHTML =
+            renderDictDiff("Crash Counts", baseline.crashes, current.crashes);
+
+    } catch (err) {
+        console.error("Error updating dashboard:", err);
+    }
+}
+
+// Update every 2 seconds
+setInterval(updateDashboard, 2000);
+updateDashboard();
+</script>
+
+</body>
+</html>

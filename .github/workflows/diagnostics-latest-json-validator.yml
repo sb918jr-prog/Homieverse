@@ -1,0 +1,71 @@
+name: Block Merge If latest.json Is Not Updated Or Invalid
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize]
+
+jobs:
+  latest-json-validator:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out PR content
+        uses: actions/checkout@v4
+
+      - name: Detect schema changes and latest.json update
+        id: diff
+        run: |
+          git fetch origin ${{ github.event.pull_request.base.ref }} --depth=1
+          git diff --name-only FETCH_HEAD ${{ github.sha }} > changed_files.txt
+
+          echo "Changed files:"
+          cat changed_files.txt
+
+          SCHEMA_CHANGED=$(grep -E '^schema_registry/v[0-9]+\.[0-9]+/.*\.json$' changed_files.txt || true)
+          LATEST_CHANGED=$(grep -E '^schema_registry/latest.json$' changed_files.txt || true)
+
+          echo "schema_changed=${SCHEMA_CHANGED:+true}" >> $GITHUB_OUTPUT
+          echo "latest_changed=${LATEST_CHANGED:+true}" >> $GITHUB_OUTPUT
+
+      - name: Validate latest.json contents
+        if: steps.diff.outputs.schema_changed == 'true'
+        run: |
+          if [ "${{ steps.diff.outputs.latest_changed }}" != "true" ]; then
+            echo "ERROR: Schema changed but latest.json was NOT updated."
+            exit 1
+          fi
+
+          echo "Validating latest.json..."
+
+          # Ensure file exists
+          if [ ! -f schema_registry/latest.json ]; then
+            echo "ERROR: latest.json does not exist."
+            exit 1
+          fi
+
+          # Validate JSON syntax
+          VERSION=$(jq -r '.version // empty' schema_registry/latest.json 2>/dev/null)
+
+          if [ -z "$VERSION" ]; then
+            echo "ERROR: latest.json missing required 'version' field."
+            exit 1
+          fi
+
+          # Ensure version matches folder pattern
+          if [[ ! "$VERSION" =~ ^v[0-9]+\.[0-9]+$ ]]; then
+            echo "ERROR: latest.json 'version' field is not a valid schema version (expected vX.Y)."
+            exit 1
+          fi
+
+          # Ensure folder exists
+          if [ ! -d "schema_registry/$VERSION" ]; then
+            echo "ERROR: latest.json points to schema version '$VERSION' but folder does not exist."
+            exit 1
+          fi
+
+          echo "latest.json is valid and points to existing schema version: $VERSION"
+
+      - name: Validation passed
+        if: steps.diff.outputs.schema_changed == 'false'
+        run: |
+          echo "No schema changes — skipping latest.json validation."

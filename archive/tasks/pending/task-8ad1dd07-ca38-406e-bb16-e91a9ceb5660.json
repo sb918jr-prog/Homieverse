@@ -1,0 +1,19 @@
+{
+  "id": "task-8ad1dd07-ca38-406e-bb16-e91a9ceb5660",
+  "title": "[MEMORY] Implement API Layer \u2014 Create API endpoints for internal bot communication and ex",
+  "details": "Goal: Implement API Layer \u2014 Create API endpoints for internal bot communication and external integrations.\n\nStage: Summarize and log the outcome of this goal.",
+  "priority": 2,
+  "status": "blocked",
+  "tags": [
+    "memory"
+  ],
+  "origin": "autonomy_engine",
+  "parent_task_id": "goal_002",
+  "pipeline_id": "pipe-4ea7119a-c64a-453f-8d71-42f18c61b9d1",
+  "pipeline_stage_index": 5,
+  "depends_on": [
+    "task-a0bf4409-0c60-4ecc-b51c-2fee9fd9dfcc"
+  ],
+  "created_at": 1769397430.0540123,
+  "updated_at": 1769397430.0540123
+}

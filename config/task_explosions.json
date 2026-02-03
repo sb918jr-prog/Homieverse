@@ -1,0 +1,90 @@
+{
+  "goal_001": [
+    {
+      "to": "architect",
+      "type": "design_architecture",
+      "target_paths": ["workspace/core/architecture.md"]
+    },
+    {
+      "to": "engineer",
+      "type": "implement_core",
+      "target_paths": ["workspace/core/system_core.py"]
+    },
+    {
+      "to": "debugger",
+      "type": "debug_core",
+      "target_paths": []
+    },
+    {
+      "to": "memory",
+      "type": "update_memory",
+      "target_paths": []
+    },
+    {
+      "to": "cleanup",
+      "type": "cleanup_core",
+      "target_paths": []
+    },
+    {
+      "to": "deployment",
+      "type": "deploy_core",
+      "target_paths": []
+    }
+  ],
+
+  "goal_002": [
+    {
+      "to": "engineer",
+      "type": "implement_api",
+      "target_paths": ["workspace/services/api.py"]
+    },
+    {
+      "to": "api",
+      "type": "build_api_endpoints",
+      "target_paths": ["workspace/services/api_endpoints.py"]
+    },
+    {
+      "to": "debugger",
+      "type": "debug_api",
+      "target_paths": []
+    },
+    {
+      "to": "memory",
+      "type": "update_memory",
+      "target_paths": []
+    },
+    {
+      "to": "deployment",
+      "type": "deploy_api",
+      "target_paths": []
+    }
+  ],
+
+  "goal_003": [
+    {
+      "to": "ui",
+      "type": "build_ui",
+      "target_paths": ["workspace/ui/dashboard.html"]
+    },
+    {
+      "to": "engineer",
+      "type": "implement_ui_logic",
+      "target_paths": ["workspace/ui/ui_logic.js"]
+    },
+    {
+      "to": "debugger",
+      "type": "debug_ui",
+      "target_paths": []
+    },
+    {
+      "to": "memory",
+      "type": "update_memory",
+      "target_paths": []
+    },
+    {
+      "to": "deployment",
+      "type": "deploy_ui",
+      "target_paths": []
+    }
+  ]
+}

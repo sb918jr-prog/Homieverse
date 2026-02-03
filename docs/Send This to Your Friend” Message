@@ -1,0 +1,4 @@
+Bro, peep this — I made a whole mini‑OS called HomieverseOS.
+Download the folder, run the installer, then hit `homie demo`.
+It’ll walk you through the system automatically.
+If anything breaks, just delete .cache and reinstall.

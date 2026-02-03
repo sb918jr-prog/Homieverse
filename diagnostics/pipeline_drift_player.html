@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Homieverse Pipeline Drift — Timeline Scrubber</title>
+<style>
+  body {
+    background: #0b0c10;
+    color: #e5e5e5;
+    font-family: system-ui, sans-serif;
+    margin: 0;
+    padding: 0;
+  }
+  header {
+    background: #11131a;
+    padding: 16px 24px;
+    border-bottom: 1px solid #222633;
+  }
+  h1 {
+    margin: 0;
+    font-size: 20px;
+  }
+  .container {
+    padding: 16px 24px 32px;
+  }
+  video {
+    width: 100%;
+    max-width: 960px;
+    border: 1px solid #222633;
+    background: #000;
+    display: block;
+  }
+  .controls {
+    margin-top: 12px;
+    max-width: 960px;
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  input[type="range"] {
+    flex: 1;
+  }
+  .time {
+    font-size: 12px;
+    color: #9fa4b5;
+    min-width: 90px;
+    text-align: right;
+  }
+  select, button {
+    background: #1b1e27;
+    color: #e5e5e5;
+    border: 1px solid #33384a;
+    padding: 4px 8px;
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Homieverse Pipeline Drift — Timeline Scrubber</h1>
+</header>
+
+<div class="container">
+  <!-- Point this src at your generated MP4 -->
+  <video id="video" src="pipeline_drift.mp4"></video>
+
+  <div class="controls">
+    <div class="row">
+      <button id="playPause">Play</button>
+      <input id="scrubber" type="range" min="0" max="1000" value="0">
+      <div class="time" id="timeLabel">0:00 / 0:00</div>
+    </div>
+    <div class="row">
+      <label for="speed">Speed:</label>
+      <select id="speed">
+        <option value="0.5">0.5x</option>
+        <option value="1" selected>1x</option>
+        <option value="1.5">1.5x</option>
+        <option value="2">2x</option>
+      </select>
+      <button id="back5">⟲ 5s</button>
+      <button id="fwd5">⟳ 5s</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const video = document.getElementById('video');
+const playPause = document.getElementById('playPause');
+const scrubber = document.getElementById('scrubber');
+const timeLabel = document.getElementById('timeLabel');
+const speed = document.getElementById('speed');
+const back5 = document.getElementById('back5');
+const fwd5 = document.getElementById('fwd5');
+
+function formatTime(t) {
+  if (!isFinite(t)) return "0:00";
+  const m = Math.floor(t / 60);
+  const s = Math.floor(t % 60).toString().padStart(2, "0");
+  return `${m}:${s}`;
+}
+
+video.addEventListener('loadedmetadata', () => {
+  scrubber.value = 0;
+  timeLabel.textContent = `${formatTime(0)} / ${formatTime(video.duration)}`;
+});
+
+video.addEventListener('timeupdate', () => {
+  if (!video.duration) return;
+  const ratio = video.currentTime / video.duration;
+  scrubber.value = Math.floor(ratio * 1000);
+  timeLabel.textContent = `${formatTime(video.currentTime)} / ${formatTime(video.duration)}`;
+});
+
+scrubber.addEventListener('input', () => {
+  if (!video.duration) return;
+  const ratio = scrubber.value / 1000;
+  video.currentTime = ratio * video.duration;
+});
+
+playPause.addEventListener('click', () => {
+  if (video.paused) {
+    video.play();
+    playPause.textContent = "Pause";
+  } else {
+    video.pause();
+    playPause.textContent = "Play";
+  }
+});
+
+speed.addEventListener('change', () => {
+  video.playbackRate = parseFloat(speed.value);
+});
+
+back5.addEventListener('click', () => {
+  video.currentTime = Math.max(0, video.currentTime - 5);
+});
+
+fwd5.addEventListener('click', () => {
+  if (!video.duration) return;
+  video.currentTime = Math.min(video.duration, video.currentTime + 5);
+});
+</script>
+
+</body>
+</html>

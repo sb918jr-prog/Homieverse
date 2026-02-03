@@ -1,0 +1,203 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "HomieverseOS_Task",
+  "type": "object",
+
+  "properties": {
+    "id": { "type": "string" },
+    "description": { "type": "string" },
+    "created_at": { "type": "string" },
+
+    "meta": {
+      "type": "object",
+      "properties": {
+        "persona": { "type": "object" },
+        "origin": { "type": "string" },
+        "loop_step": { "type": "string" },
+        "parent_task": { "type": "string" }
+      }
+    },
+
+    "lifecycle": {
+      "type": "object",
+      "properties": {
+
+        "ingestion": {
+          "type": "object",
+          "properties": {
+            "source": { "type": "string" },
+            "validated": { "type": "boolean" }
+          }
+        },
+
+        "planning": {
+          "type": "object",
+          "properties": {
+            "architect_plan": { "type": "string" },
+            "long_horizon_plan": { "type": "string" },
+            "constraints": { "type": "array", "items": { "type": "string" } },
+            "objectives": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+
+        "execution": {
+          "type": "object",
+          "properties": {
+            "engineer_output": { "type": "string" },
+            "debugger_fixes": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+
+        "evaluation": {
+          "type": "object",
+          "properties": {
+            "evaluator_score": { "type": "number" },
+            "evaluator_feedback": { "type": "string" },
+            "meta_evaluator_scores": {
+              "type": "object",
+              "properties": {
+                "consistency": { "type": "number" },
+                "fairness": { "type": "number" },
+                "structure": { "type": "number" }
+              }
+            },
+            "meta_evaluator_feedback": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+
+        "risk_security": {
+          "type": "object",
+          "properties": {
+            "security_threats": { "type": "array", "items": { "type": "string" } },
+            "security_mitigations": { "type": "array", "items": { "type": "string" } },
+            "risk_score": { "type": "number" }
+          }
+        },
+
+        "simulation": {
+          "type": "object",
+          "properties": {
+            "scenarios": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "type": { "type": "string" },
+                  "probability": { "type": "number" },
+                  "impact": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+
+        "constraint_solver": {
+          "type": "object",
+          "properties": {
+            "evaluated_constraints": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "constraint": { "type": "string" },
+                  "type": { "type": "string" }
+                }
+              }
+            },
+            "feasible": { "type": "boolean" },
+            "tradeoffs": { "type": "array", "items": { "type": "string" } },
+            "optimal_path": {
+              "type": "object",
+              "properties": {
+                "feasibility_score": { "type": "number" },
+                "recommended_strategy": { "type": "string" }
+              }
+            }
+          }
+        },
+
+        "world_model": {
+          "type": "object",
+          "properties": {
+            "entities": { "type": "object" },
+            "relations": { "type": "array" },
+            "state_update": { "type": "object" },
+            "prediction": {
+              "type": "object",
+              "properties": {
+                "predicted_stability": { "type": "number" },
+                "predicted_risk": { "type": "number" },
+                "predicted_success": { "type": "number" }
+              }
+            }
+          }
+        },
+
+        "knowledge_graph": {
+          "type": "object",
+          "properties": {
+            "entity_links": { "type": "array" },
+            "relation_links": { "type": "array" }
+          }
+        },
+
+        "reflection": {
+          "type": "object",
+          "properties": {
+            "insights": { "type": "array", "items": { "type": "string" } },
+            "recommendations": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+
+        "self_optimization": {
+          "type": "object",
+          "properties": {
+            "target_bot": { "type": "string" },
+            "performance": { "type": "object" },
+            "upgrade_plan": { "type": "object" },
+            "patch_stub": { "type": "string" }
+          }
+        },
+
+        "evolution_engine": {
+          "type": "object",
+          "properties": {
+            "weaknesses": { "type": "array", "items": { "type": "string" } },
+            "evolution_paths": { "type": "array", "items": { "type": "string" } },
+            "blueprint": { "type": "object" }
+          }
+        },
+
+        "telemetry": {
+          "type": "object",
+          "properties": {
+            "events": { "type": "array" },
+            "bot_stats": { "type": "object" },
+            "system_health": { "type": "object" }
+          }
+        },
+
+        "handoff": {
+          "type": "object",
+          "properties": {
+            "recommended_next_bot": { "type": "string" },
+            "notes": { "type": "string" }
+          }
+        }
+      }
+    },
+
+    "generated_subtasks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "description": { "type": "string" },
+          "target_bot": { "type": "string" },
+          "meta": { "type": "object" }
+        }
+      }
+    }
+  }
+}

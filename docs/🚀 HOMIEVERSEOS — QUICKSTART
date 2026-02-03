@@ -1,0 +1,102 @@
+🚀 HOMIEVERSEOS — QUICKSTART (1 PAGE)
+1. Requirements
+Python 3.10+
+
+Internet connection (optional, only if your tasks use APIs)
+
+Windows or macOS
+
+2. Install
+Windows
+Double‑click:
+
+Code
+install.bat
+Mac/Linux
+Run:
+
+Code
+bash install.sh
+This installs dependencies and sets up the environment.
+
+3. First Run
+After install, run:
+
+Code
+python homieverse.py
+You should see the boot sequence and the system will auto‑run the demo task.
+
+4. Basic Commands
+These are the only commands your friend needs to try:
+
+Run the demo
+Code
+homie demo
+Check system status
+Code
+homie status
+Run a specific shard
+Code
+homie run architect
+homie run engineer
+homie run debugger
+homie run evaluator
+Run a custom task
+Code
+homie run task.json
+5. Folder Structure (What’s What)
+Code
+/homieverse/
+    orchestrator.py      → routes tasks
+    architect.py         → planning + structure
+    engineer.py          → builds output
+    debugger.py          → fixes issues
+    evaluator.py         → critiques + improves
+    autonomy_core.py     → fallback logic
+    api_shard.py         → external integrations
+
+    /schemas/            → task + result formats
+    /rituals/            → cosmetic wrappers
+    /docs/               → lore + architecture
+    demo_task.json       → example task
+6. Try This First
+Tell your friend to run this one command:
+
+Code
+homie demo
+It shows:
+
+shard activation
+
+routing
+
+lifecycle
+
+final output
+
+This is the “wow moment.”
+
+7. Troubleshooting
+If something breaks:
+
+Make sure Python is installed
+
+Delete .cache/ and rerun
+
+Re‑run the installer
+
+Check for missing imports
+
+## Ollama (Required)
+HomieverseOS uses a local AI model for conversation.  
+You must install Ollama before running voice mode or any LLM features.
+
+1. Download Ollama:
+   https://ollama.com/download
+
+2. Install it (takes about 30 seconds)
+
+3. After install, open a terminal and run:
+   ollama run llama3.1
+
+This downloads the model and makes the AI ready for use.

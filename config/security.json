@@ -1,0 +1,13 @@
+{
+  "allowed_paths": [
+    "workspace/",
+    "memory/",
+    "logs/",
+    "tasks/"
+  ],
+  "blocked_operations": [
+    "delete_system_files",
+    "write_outside_project_root"
+  ],
+  "audit_enabled": true
+}

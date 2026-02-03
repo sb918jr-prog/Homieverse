@@ -1,0 +1,11 @@
+{
+  "active": true,
+  "goals": [
+    {
+      "title": "Audit and document the current codebase",
+      "details": "Scan bots/, list each bot, its purpose, inputs, outputs, and write a markdown summary in workspace/docs/system_overview.md.",
+      "priority": 1,
+      "tags": ["documentation", "analysis", "codebase"]
+    }
+  ]
+}

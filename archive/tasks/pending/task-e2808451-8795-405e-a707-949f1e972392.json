@@ -1,0 +1,19 @@
+{
+  "id": "task-e2808451-8795-405e-a707-949f1e972392",
+  "title": "[ENGINEER] Generate UI Components \u2014 Build UI scaffolding for dashboards, controls, and moni",
+  "details": "Goal: Generate UI Components \u2014 Build UI scaffolding for dashboards, controls, and monitoring.\n\nStage: Implement the core code for this goal.",
+  "priority": 2,
+  "status": "blocked",
+  "tags": [
+    "code"
+  ],
+  "origin": "autonomy_engine",
+  "parent_task_id": "goal_003",
+  "pipeline_id": "pipe-54d5c259-abff-4026-9a8d-8509852ef111",
+  "pipeline_stage_index": 1,
+  "depends_on": [
+    "task-e9e98d83-4e89-4a3d-816d-8d6ca30ad0a0"
+  ],
+  "created_at": 1769397430.056508,
+  "updated_at": 1769397430.056508
+}

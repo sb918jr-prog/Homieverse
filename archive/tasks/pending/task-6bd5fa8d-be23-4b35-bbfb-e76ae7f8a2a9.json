@@ -1,0 +1,12 @@
+{
+  "id": "task-6bd5fa8d-be23-4b35-bbfb-e76ae7f8a2a9",
+  "goal_id": "mission_001_swarm_self_diagnostic",
+  "type": "step",
+  "step_index": 2,
+  "description": "Scan recent autonomy, knowledge_sync, and stability logs for errors and warnings.",
+  "status": "pending",
+  "priority": "high",
+  "meta": {
+    "goal_description": "Run a full self-diagnostic of the HomieverseAI swarm and produce a stability report."
+  }
+}

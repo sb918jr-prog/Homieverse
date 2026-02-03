@@ -1,0 +1,19 @@
+{
+  "id": "task-f1e83be0-34a9-4b36-aa48-9dbd80cc27d4",
+  "title": "[MEMORY] Build Core System Architecture \u2014 Design and implement the foundational modules f",
+  "details": "Goal: Build Core System Architecture \u2014 Design and implement the foundational modules for the Jarvis multi-bot ecosystem.\n\nStage: Summarize and log the outcome of this goal.",
+  "priority": 1,
+  "status": "blocked",
+  "tags": [
+    "memory"
+  ],
+  "origin": "autonomy_engine",
+  "parent_task_id": "goal_001",
+  "pipeline_id": "pipe-724c03ef-15cd-40bb-ab36-4379daf1bd67",
+  "pipeline_stage_index": 5,
+  "depends_on": [
+    "task-5fd6e11f-fe07-4125-b050-550ec86c6887"
+  ],
+  "created_at": 1769397430.0509129,
+  "updated_at": 1769397430.0509129
+}

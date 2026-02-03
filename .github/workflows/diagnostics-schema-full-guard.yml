@@ -1,0 +1,90 @@
+
+name: Block Merge If Schema Changes Without Updating latest.json, Migration Notes, AND Migration Scripts
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize]
+
+jobs:
+  schema-full-guard:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out PR content
+        uses: actions/checkout@v4
+
+      - name: Detect modified schema files, latest.json, migration notes, and migration scripts
+        id: diff
+        run: |
+          git fetch origin ${{ github.event.pull_request.base.ref }} --depth=1
+          git diff --name-only FETCH_HEAD ${{ github.sha }} > changed_files.txt
+
+          echo "Changed files:"
+          cat changed_files.txt
+
+          # Detect schema changes
+          SCHEMA_CHANGED=$(grep -E '^schema_registry/v[0-9]+\.[0-9]+/.*\.json$' changed_files.txt || true)
+
+          # Detect latest.json update
+          LATEST_CHANGED=$(grep -E '^schema_registry/latest.json$' changed_files.txt || true)
+
+          # Detect migration notes update
+          NOTES_CHANGED=$(grep -E '^schema_registry/migration_notes\.md$' changed_files.txt || true)
+
+          # Detect migration scripts
+          MIGRATION_SCRIPT_CHANGED=$(grep -E '^schema_registry/migrate_.*\.py$' changed_files.txt || true)
+
+          echo "schema_changed=${SCHEMA_CHANGED:+true}" >> $GITHUB_OUTPUT
+          echo "latest_changed=${LATEST_CHANGED:+true}" >> $GITHUB_OUTPUT
+          echo "notes_changed=${NOTES_CHANGED:+true}" >> $GITHUB_OUTPUT
+          echo "migration_script_changed=${MIGRATION_SCRIPT_CHANGED:+true}" >> $GITHUB_OUTPUT
+
+      - name: Block merge unless ALL required schema-evolution artifacts are updated
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const schemaChanged = core.getInput('schema_changed') === 'true';
+            const latestChanged = core.getInput('latest_changed') === 'true';
+            const notesChanged = core.getInput('notes_changed') === 'true';
+            const scriptChanged = core.getInput('migration_script_changed') === 'true';
+
+            if (!schemaChanged) {
+              console.log("No schema files modified — merge allowed.");
+              return;
+            }
+
+            // Enforce all three requirements
+            if (!latestChanged && !notesChanged && !scriptChanged) {
+              core.setFailed(
+                "Schema files changed, but NONE of the required updates were made: latest.json, migration notes, migration script."
+              );
+              return;
+            }
+
+            if (!latestChanged) {
+              core.setFailed(
+                "Schema files changed, but schema_registry/latest.json was NOT updated."
+              );
+              return;
+            }
+
+            if (!notesChanged) {
+              core.setFailed(
+                "Schema files changed, but schema_registry/migration_notes.md was NOT updated."
+              );
+              return;
+            }
+
+            if (!scriptChanged) {
+              core.setFailed(
+                "Schema files changed, but NO migration script (migrate_*.py) was added or updated."
+              );
+              return;
+            }
+
+            console.log("Schema files modified AND latest.json, migration notes, AND migration scripts updated — merge allowed.");
+        env:
+          schema_changed: ${{ steps.diff.outputs.schema_changed }}
+          latest_changed: ${{ steps.diff.outputs.latest_changed }}
+          notes_changed: ${{ steps.diff.outputs.notes_changed }}
+          migration_script_changed: ${{ steps.diff.outputs.migration_script_changed }}

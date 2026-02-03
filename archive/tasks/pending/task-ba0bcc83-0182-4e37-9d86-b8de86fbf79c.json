@@ -1,0 +1,12 @@
+{
+  "id": "task-ba0bcc83-0182-4e37-9d86-b8de86fbf79c",
+  "goal_id": "mission_001_swarm_self_diagnostic",
+  "type": "step",
+  "step_index": 5,
+  "description": "Write a human-readable stability report to the reports directory.",
+  "status": "pending",
+  "priority": "high",
+  "meta": {
+    "goal_description": "Run a full self-diagnostic of the HomieverseAI swarm and produce a stability report."
+  }
+}

@@ -1,0 +1,221 @@
+name: Unified Schema Evolution Guardrail With HTML and Markdown Reports
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize]
+
+jobs:
+  schema-compat-report-both:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out PR content
+        uses: actions/checkout@v4
+
+      - name: Install Python dependencies
+        run: |
+          pip install jsonschema
+
+      - name: Detect schema changes and required artifacts
+        id: diff
+        run: |
+          git fetch origin ${{ github.event.pull_request.base.ref }} --depth=1
+          git diff --name-only FETCH_HEAD ${{ github.sha }} > changed_files.txt
+
+          SCHEMA_CHANGED=$(grep -E '^schema_registry/v[0-9]+\.[0-9]+/.*\.json$' changed_files.txt || true)
+          LATEST_CHANGED=$(grep -E '^schema_registry/latest.json$' changed_files.txt || true)
+          NOTES_CHANGED=$(grep -E '^schema_registry/migration_notes\.md$' changed_files.txt || true)
+          MIGRATION_SCRIPT_CHANGED=$(grep -E '^schema_registry/migrate_.*\.py$' changed_files.txt || true)
+
+          echo "schema_changed=${SCHEMA_CHANGED:+true}" >> $GITHUB_OUTPUT
+          echo "latest_changed=${LATEST_CHANGED:+true}" >> $GITHUB_OUTPUT
+          echo "notes_changed=${NOTES_CHANGED:+true}" >> $GITHUB_OUTPUT
+          echo "migration_script_changed=${MIGRATION_SCRIPT_CHANGED:+true}" >> $GITHUB_OUTPUT
+
+      - name: Initialize Markdown and HTML reports
+        if: steps.diff.outputs.schema_changed == 'true'
+        run: |
+          mkdir -p compat_report
+
+          # Markdown
+          cat <<EOF > compat_report/report.md
+# Schema Compatibility Report
+Generated: $(date)
+
+EOF
+
+          # HTML
+          cat <<EOF > compat_report/report.html
+<!DOCTYPE html>
+<html>
+<head>
+<title>Schema Compatibility Report</title>
+<style>
+body { font-family: Arial, sans-serif; padding: 20px; }
+h1 { color: #333; }
+h2 { margin-top: 30px; }
+.pass { color: green; }
+.fail { color: red; font-weight: bold; }
+pre { background: #f4f4f4; padding: 10px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<h1>Schema Compatibility Report</h1>
+<p>Generated: $(date)</p>
+EOF
+
+      - name: Validate latest.json and version pointer
+        if: steps.diff.outputs.schema_changed == 'true'
+        run: |
+          echo "## latest.json Validation" >> compat_report/report.md
+          echo "<h2>latest.json Validation</h2>" >> compat_report/report.html
+
+          if [ "${{ steps.diff.outputs.latest_changed }}" != "true" ]; then
+            echo "- ❌ latest.json NOT updated" >> compat_report/report.md
+            echo "<p class='fail'>latest.json NOT updated</p>" >> compat_report/report.html
+            exit 1
+          else
+            echo "- ✔ latest.json updated" >> compat_report/report.md
+            echo "<p class='pass'>latest.json updated</p>" >> compat_report/report.html
+          fi
+
+          VERSION=$(jq -r '.version // empty' schema_registry/latest.json 2>/dev/null)
+          HIGHEST=$(ls -1 schema_registry | grep -E '^v[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
+
+          if [ "$VERSION" = "$HIGHEST" ]; then
+            echo "- ✔ latest.json points to highest version: $VERSION" >> compat_report/report.md
+            echo "<p class='pass'>latest.json points to highest version: $VERSION</p>" >> compat_report/report.html
+          else
+            echo "- ❌ latest.json points to $VERSION but highest is $HIGHEST" >> compat_report/report.md
+            echo "<p class='fail'>latest.json points to $VERSION but highest is $HIGHEST</p>" >> compat_report/report.html
+            exit 1
+          fi
+
+      - name: Validate schema JSON files against meta-schema
+        if: steps.diff.outputs.schema_changed == 'true'
+        run: |
+          echo "" >> compat_report/report.md
+          echo "## Meta-Schema Validation" >> compat_report/report.md
+          echo "<h2>Meta-Schema Validation</h2>" >> compat_report/report.html
+
+          META="schema_registry/meta_schema.json"
+          SCHEMA_DIR="schema_registry/$VERSION"
+
+          for FILE in $SCHEMA_DIR/*.json; do
+            python3 - <<EOF
+import json, sys
+from jsonschema import validate, ValidationError
+
+meta = json.load(open("$META"))
+schema = json.load(open("$FILE"))
+
+try:
+    validate(instance=schema, schema=meta)
+except ValidationError as e:
+    print("ERROR")
+    sys.exit(1)
+EOF
+            if [ $? -eq 0 ]; then
+              echo "- ✔ $FILE valid" >> compat_report/report.md
+              echo "<p class='pass'>$FILE valid</p>" >> compat_report/report.html
+            else
+              echo "- ❌ $FILE failed meta-schema validation" >> compat_report/report.md
+              echo "<p class='fail'>$FILE failed meta-schema validation</p>" >> compat_report/report.html
+              exit 1
+            fi
+          done
+
+      - name: Run analyzers against new schema
+        if: steps.diff.outputs.schema_changed == 'true'
+        run: |
+          echo "" >> compat_report/report.md
+          echo "## Analyzer Compatibility" >> compat_report/report.md
+          echo "<h2>Analyzer Compatibility</h2>" >> compat_report/report.html
+
+          ANALYZER_DIR="diagnostics"
+          SCHEMA_DIR="schema_registry/$VERSION"
+
+          for ANALYZER in $ANALYZER_DIR/*analyzer*.py; do
+            python3 "$ANALYZER" --schema "$SCHEMA_DIR" > analyzer_output.txt 2>&1
+            STATUS=$?
+
+            if [ $STATUS -eq 0 ]; then
+              echo "- ✔ $ANALYZER passed" >> compat_report/report.md
+              echo "<p class='pass'>$ANALYZER passed</p>" >> compat_report/report.html
+            else
+              echo "- ❌ $ANALYZER failed" >> compat_report/report.md
+              echo "<p class='fail'>$ANALYZER failed</p>" >> compat_report/report.html
+              echo "<pre>" >> compat_report/report.html
+              cat analyzer_output.txt >> compat_report/report.html
+              echo "</pre>" >> compat_report/report.html
+              exit 1
+            fi
+          done
+
+      - name: Run dashboards against new schema
+        if: steps.diff.outputs.schema_changed == 'true'
+        run: |
+          echo "" >> compat_report/report.md
+          echo "## Dashboard Compatibility" >> compat_report/report.md
+          echo "<h2>Dashboard Compatibility</h2>" >> compat_report/report.html
+
+          DASHBOARD_DIR="diagnostics"
+          SCHEMA_DIR="schema_registry/$VERSION"
+
+          for DASH in $DASHBOARD_DIR/*dashboard*.py; do
+            python3 "$DASH" --schema "$SCHEMA_DIR" > dashboard_output.txt 2>&1
+            STATUS=$?
+
+            if [ $STATUS -eq 0 ]; then
+              echo "- ✔ $DASH passed" >> compat_report/report.md
+              echo "<p class='pass'>$DASH passed</p>" >> compat_report/report.html
+            else
+              echo "- ❌ $DASH failed" >> compat_report/report.md
+              echo "<p class='fail'>$DASH failed</p>" >> compat_report/report.html
+              echo "<pre>" >> compat_report/report.html
+              cat dashboard_output.txt >> compat_report/report.html
+              echo "</pre>" >> compat_report/report.html
+              exit 1
+            fi
+          done
+
+      - name: Run full diagnostics pipeline end-to-end
+        if: steps.diff.outputs.schema_changed == 'true'
+        run: |
+          echo "" >> compat_report/report.md
+          echo "## Full Pipeline E2E Execution" >> compat_report/report.md
+          echo "<h2>Full Pipeline E2E Execution</h2>" >> compat_report/report.html
+
+          SCHEMA_DIR="schema_registry/$VERSION"
+
+          python3 diagnostics/pipeline_runner.py --schema "$SCHEMA_DIR" > pipeline_output.txt 2>&1
+          STATUS=$?
+
+          if [ $STATUS -eq 0 ]; then
+            echo "- ✔ Pipeline completed successfully" >> compat_report/report.md
+            echo "<p class='pass'>Pipeline completed successfully</p>" >> compat_report/report.html
+          else
+            echo "- ❌ Pipeline failed" >> compat_report/report.md
+            echo "<p class='fail'>Pipeline failed</p>" >> compat_report/report.html
+            echo "<pre>" >> compat_report/report.html
+            cat pipeline_output.txt >> compat_report/report.html
+            echo "</pre>" >> compat_report/report.html
+            exit 1
+          fi
+
+      - name: Finalize HTML
+        if: steps.diff.outputs.schema_changed == 'true'
+        run: |
+          echo "</body></html>" >> compat_report/report.html
+
+      - name: Upload both HTML and Markdown reports
+        if: steps.diff.outputs.schema_changed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: schema-compatibility-report
+          path: compat_report/
+
+      - name: No schema changes — skip report generation
+        if: steps.diff.outputs.schema_changed == 'false'
+        run: |
+          echo "No schema changes — skipping report generation."

@@ -1,0 +1,32 @@
+﻿{
+  "wave2_predictive_tasks": [
+    "predict_future_goals",
+    "predicted_missing_components",
+    "predicted_pipeline_requirements",
+    "predicted_architecture_changes"
+  ],
+  "wave2_simulation_tasks": [
+    "simulate_pipeline",
+    "simulate_failure_modes",
+    "simulate_dependency_graph",
+    "simulate_performance"
+  ],
+  "wave2_anomaly_tasks": [
+    "detect_behavioral_anomaly",
+    "detect_timing_anomaly",
+    "detect_pipeline_anomaly",
+    "detect_output_anomaly",
+    "detect_dependency_anomaly"
+  ],
+  "wave2_negotiation_tasks": [
+    "resolve_conflict",
+    "prioritize_pipeline",
+    "allocate_resources",
+    "merge_competing_outputs"
+  ],
+  "wave2_optimization_tasks": [
+    "optimize_pipeline_order",
+    "optimize_task_flow",
+    "optimize_dependency_graph"
+  ]
+}

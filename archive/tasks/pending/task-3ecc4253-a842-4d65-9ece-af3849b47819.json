@@ -1,0 +1,12 @@
+{
+  "id": "task-3ecc4253-a842-4d65-9ece-af3849b47819",
+  "goal_id": "mission_001_swarm_self_diagnostic",
+  "type": "step",
+  "step_index": 4,
+  "description": "Summarize overall swarm health, including stability, error rates, and offline components.",
+  "status": "pending",
+  "priority": "high",
+  "meta": {
+    "goal_description": "Run a full self-diagnostic of the HomieverseAI swarm and produce a stability report."
+  }
+}

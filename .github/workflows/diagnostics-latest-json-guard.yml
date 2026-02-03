@@ -1,0 +1,69 @@
+name: Block Merge If Schema Changes Without latest.json Update
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize]
+
+jobs:
+  latest-json-guard:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out PR content
+        uses: actions/checkout@v4
+
+      - name: Detect modified schema files and latest.json
+        id: diff
+        run: |
+          # Fetch base branch for comparison
+          git fetch origin ${{ github.event.pull_request.base.ref }} --depth=1
+
+          # List changed files
+          git diff --name-only FETCH_HEAD ${{ github.sha }} > changed_files.txt
+
+          echo "Changed files:"
+          cat changed_files.txt
+
+          # Detect schema changes
+          SCHEMA_CHANGED=$(grep -E '^schema_registry/v[0-9]+\.[0-9]+/.*\.json$' changed_files.txt || true)
+
+          # Detect latest.json modification
+          LATEST_CHANGED=$(grep -E '^schema_registry/latest.json$' changed_files.txt || true)
+
+          if [ -n "$SCHEMA_CHANGED" ]; then
+            echo "schema_changed=true" >> $GITHUB_OUTPUT
+            echo "Modified schema files:"
+            echo "$SCHEMA_CHANGED"
+          else
+            echo "schema_changed=false" >> $GITHUB_OUTPUT
+          fi
+
+          if [ -n "$LATEST_CHANGED" ]; then
+            echo "latest_changed=true" >> $GITHUB_OUTPUT
+            echo "latest.json was updated."
+          else
+            echo "latest_changed=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Block merge unless latest.json is updated
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const schemaChanged = core.getInput('schema_changed') === 'true';
+            const latestChanged = core.getInput('latest_changed') === 'true';
+
+            if (!schemaChanged) {
+              console.log("No schema files modified — merge allowed.");
+              return;
+            }
+
+            if (!latestChanged) {
+              core.setFailed(
+                "Schema files were modified, but schema_registry/latest.json was NOT updated. Update latest.json to point to the new schema version."
+              );
+            } else {
+              console.log("Schema files modified AND latest.json updated — merge allowed.");
+            }
+        env:
+          schema_changed: ${{ steps.diff.outputs.schema_changed }}
+          latest_changed: ${{ steps.diff.outputs.latest_changed }}

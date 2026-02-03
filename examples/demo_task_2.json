@@ -1,0 +1,40 @@
+{
+  "schema_version": "2.0",
+  "id": "demo_shard_deepening",
+  "description": "The shard reaches out to the new Co‑Architect and asks a question to learn their intent.",
+  "meta": {
+    "tags": ["architect", "engineer", "evaluator", "interactive"],
+    "created_by": "HomieverseOS",
+    "purpose": "second_run_demo"
+  },
+  "routing": {
+    "next_bot": "architect"
+  },
+  "lifecycle": {
+    "planning": {
+      "objectives": [
+        "Ask the user a simple, mythic-flavored question",
+        "Generate a Python script that prints the question",
+        "Prepare the sandbox to capture the user's answer",
+        "Respond to the user's answer with a personalized message"
+      ],
+      "constraints": [
+        "Must be safe",
+        "Must be self-contained",
+        "Must not access external systems",
+        "Must maintain mythic tone"
+      ]
+    },
+    "execution": {
+      "implementation": "output = '''print(\\\"The shard leans closer... What do you seek to create, Co‑Architect?\\\")\nuser_input = input(\\\"Your answer: \\\")\nprint(f\\\"The shard hums... '{user_input}' shall be woven into the lattice.\\\")'''"
+    },
+    "evaluation": {
+      "criteria": [
+        "Clarity",
+        "Safety",
+        "Mythic tone",
+        "Successful interaction"
+      ]
+    }
+  }
+}

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Homieverse HUD</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='hud.css') }}">
+</head>
+
+<body>
+<div id="hud-root">
+    <div id="hud-frame">
+
+        <!-- HEADER -->
+        <header id="hud-header">
+            <div id="hud-title">
+                <span class="hud-logo">⟁</span>
+                <div>
+                    <h1>Homieverse HUD</h1>
+                    <p class="hud-subtitle">Live ops layer · Engine interface</p>
+                </div>
+            </div>
+
+            <div id="hud-status-block">
+                <span id="status-pill" class="status-pill status-disconnected">Disconnected</span>
+                <span id="status-detail">Waiting for backend…</span>
+            </div>
+        </header>
+
+        <!-- MAIN -->
+        <main id="hud-main">
+
+            <!-- LEFT COLUMN -->
+            <section id="left-column">
+
+                <!-- ENGINE STATUS -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <span class="panel-title">Engine Status</span>
+                        <span class="panel-tag">CORE</span>
+                    </div>
+                    <div class="panel-body" id="engine-status">
+                        <div class="empty-state">Waiting for data…</div>
+                    </div>
+                </div>
+
+                <!-- BOT RESPONSES -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <span class="panel-title">Bot Responses</span>
+                        <span class="panel-tag">AGENTS</span>
+                    </div>
+                    <div class="panel-body scrollable" id="bot-responses">
+                        <div class="empty-state">No responses yet.</div>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- RIGHT COLUMN -->
+            <section id="right-column">
+
+                <!-- ACTIVITY FEED -->
+                <div class="panel activity-panel">
+                    <div class="panel-header">
+                        <span class="panel-title">Activity Feed</span>
+                        <span class="panel-tag">REAL‑TIME</span>
+                    </div>
+                    <div class="panel-body scrollable" id="activity-feed">
+                        <div class="empty-state">No events yet.</div>
+                    </div>
+                </div>
+
+                <!-- SNAPSHOT LOG -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <span class="panel-title">Snapshots</span>
+                        <span class="panel-tag">SYSTEM</span>
+                    </div>
+                    <div class="panel-body scrollable" id="snapshot-log">
+                        <div class="empty-state">No snapshots yet.</div>
+                    </div>
+                </div>
+
+            </section>
+
+        </main>
+
+        <!-- COMMAND BAR -->
+        <div id="command-bar">
+            <div id="command-label">COMMAND BRAIN</div>
+            <div id="command-row">
+                <input id="commandInput" type="text" placeholder="commander: interpret 'scan workspace'" autocomplete="off">
+                <button id="commandSend">Send</button>
+            </div>
+        </div>
+
+        <!-- FOOTER -->
+        <footer id="hud-footer">
+            <span>HomieverseOS · Engine Link Active</span>
+            <span id="hud-timestamp"></span>
+        </footer>
+
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='hud.js') }}"></script>
+</body>
+</html>

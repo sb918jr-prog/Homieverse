@@ -1,0 +1,31 @@
+﻿{
+  "wave2_predictive_planning_goals": [
+    "Predict Future Goals",
+    "Predict Missing Components",
+    "Predict Pipeline Requirements",
+    "Predict Architecture Changes"
+  ],
+  "wave2_simulation_goals": [
+    "Simulate Pipeline",
+    "Simulate Failure Modes",
+    "Simulate Dependency Graph",
+    "Simulate Performance"
+  ],
+  "wave2_anomaly_detection_goals": [
+    "Detect Behavioral Anomaly",
+    "Detect Pipeline Anomaly",
+    "Detect Output Anomaly",
+    "Detect Timing Anomaly"
+  ],
+  "wave2_negotiation_goals": [
+    "Resolve Conflict",
+    "Prioritize Pipeline",
+    "Allocate Resources",
+    "Merge Competing Outputs"
+  ],
+  "wave2_optimization_goals": [
+    "Optimize Pipeline Order",
+    "Optimize Task Flow",
+    "Optimize Dependency Graph"
+  ]
+}

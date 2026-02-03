@@ -1,0 +1,19 @@
+{
+  "id": "task-5fd6e11f-fe07-4125-b050-550ec86c6887",
+  "title": "[DEPLOYMENT] Build Core System Architecture \u2014 Design and implement the foundational modules f",
+  "details": "Goal: Build Core System Architecture \u2014 Design and implement the foundational modules for the Jarvis multi-bot ecosystem.\n\nStage: Design deployment steps/config for this goal.",
+  "priority": 1,
+  "status": "blocked",
+  "tags": [
+    "deploy"
+  ],
+  "origin": "autonomy_engine",
+  "parent_task_id": "goal_001",
+  "pipeline_id": "pipe-724c03ef-15cd-40bb-ab36-4379daf1bd67",
+  "pipeline_stage_index": 4,
+  "depends_on": [
+    "task-477e5316-e9f1-450e-b55e-5ef8c121ac07"
+  ],
+  "created_at": 1769397430.0509129,
+  "updated_at": 1769397430.0509129
+}

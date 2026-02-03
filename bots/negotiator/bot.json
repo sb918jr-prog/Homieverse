@@ -1,0 +1,8 @@
+﻿{
+  "name": "negotiator",
+  "description": "Wave 2 negotiator bot for the Homieverse.",
+  "version": "2.0.0",
+  "enabled": true,
+  "type": "wave2_intelligence",
+  "entrypoint": "main.py"
+}

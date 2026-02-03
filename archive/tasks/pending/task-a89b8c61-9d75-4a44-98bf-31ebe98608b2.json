@@ -1,0 +1,19 @@
+{
+  "id": "task-a89b8c61-9d75-4a44-98bf-31ebe98608b2",
+  "title": "[DEBUGGER] Build Core System Architecture \u2014 Design and implement the foundational modules f",
+  "details": "Goal: Build Core System Architecture \u2014 Design and implement the foundational modules for the Jarvis multi-bot ecosystem.\n\nStage: Debug and validate the implementation for this goal.",
+  "priority": 1,
+  "status": "blocked",
+  "tags": [
+    "debug"
+  ],
+  "origin": "autonomy_engine",
+  "parent_task_id": "goal_001",
+  "pipeline_id": "pipe-724c03ef-15cd-40bb-ab36-4379daf1bd67",
+  "pipeline_stage_index": 2,
+  "depends_on": [
+    "task-fe5cbade-8d59-4734-a5bc-7c8f6e4c0757"
+  ],
+  "created_at": 1769397430.0509129,
+  "updated_at": 1769397430.0509129
+}

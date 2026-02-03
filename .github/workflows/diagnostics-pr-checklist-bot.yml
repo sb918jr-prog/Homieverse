@@ -1,0 +1,93 @@
+name: Diagnostics PR Checklist Bot
+
+on:
+  pull_request:
+    types: [opened]
+
+jobs:
+  comment:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Add diagnostics checklist comment
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const checklist = `
+# 🔧 Diagnostics Pull Request Checklist
+
+## 1. Schema Freeze Compliance
+- [ ] No changes to JSON field names  
+- [ ] No changes to JSON structure  
+- [ ] No new fields added  
+- [ ] No fields removed  
+- [ ] "protocol": "1.0" preserved  
+- [ ] All analyzers still output schema‑compliant JSON  
+
+If schema changes are intentional:
+- [ ] Schema version bump included  
+- [ ] Migration plan documented  
+- [ ] Dashboard + analyzers updated  
+
+---
+
+## 2. Artifact Validation
+- [ ] current_signature.json  
+- [ ] latency_summary.json  
+- [ ] failure_heatmap.json  
+- [ ] drift_summary.json  
+- [ ] pipeline_drift.html  
+- [ ] pipeline_drift.mp4  
+
+---
+
+## 3. Analyzer Integrity
+- [ ] All analyzers run without exceptions  
+- [ ] No drift in output format  
+- [ ] No missing fields  
+- [ ] No extra fields  
+- [ ] Execution order unchanged  
+
+---
+
+## 4. Dashboard Compatibility
+- [ ] Dashboard loads all artifacts  
+- [ ] No rendering failures  
+- [ ] No schema mismatch warnings  
+
+---
+
+## 5. Daemon + Service Stability
+- [ ] Daemon runs pipeline end‑to‑end  
+- [ ] No duplicate runs  
+- [ ] No missed runs  
+- [ ] No zombie processes  
+- [ ] Autorecover + supervisor still functional  
+
+---
+
+## 6. Trace Format Validation
+- [ ] pipeline_trace.log format unchanged  
+- [ ] Timestamps valid  
+- [ ] Event types valid  
+- [ ] No partial/corrupted lines  
+
+---
+
+## 7. Folder + Path Stability
+- [ ] No file moves  
+- [ ] No renamed files  
+- [ ] No path drift  
+- [ ] All diagnostics tools remain in diagnostics/  
+
+---
+
+Please complete this checklist before requesting review.
+`;
+
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: checklist
+            });

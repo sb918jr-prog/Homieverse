@@ -1,0 +1,37 @@
+{
+  "schema_version": "2.0",
+  "id": "demo_shard_awaken",
+  "description": "The shard awakens. Announce yourself to the new Co‑Architect and generate a simple greeting script.",
+  "meta": {
+    "tags": ["architect", "engineer", "evaluator"],
+    "created_by": "HomieverseOS",
+    "purpose": "first_run_demo"
+  },
+  "routing": {
+    "next_bot": "architect"
+  },
+  "lifecycle": {
+    "planning": {
+      "objectives": [
+        "Introduce the Homieverse shard",
+        "Generate a simple Python greeting script",
+        "Prepare the script for sandbox execution"
+      ],
+      "constraints": [
+        "Must be safe",
+        "Must be self-contained",
+        "Must not access external systems"
+      ]
+    },
+    "execution": {
+      "implementation": "output = 'print(\\\"Your shard is alive. Welcome, Co‑Architect.\\\")'"
+    },
+    "evaluation": {
+      "criteria": [
+        "Clarity",
+        "Safety",
+        "Mythic tone"
+      ]
+    }
+  }
+}

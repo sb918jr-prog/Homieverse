@@ -1,0 +1,249 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "HomieverseOS_Task_v2.0",
+  "type": "object",
+
+  "properties": {
+    "id": { "type": "string" },
+    "description": { "type": "string" },
+    "created_at": { "type": "string" },
+
+    "schema_version": { "type": "string", "const": "v2.0" },
+
+    "persona": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "tone": { "type": "string" },
+        "style": { "type": "string" }
+      }
+    },
+
+    "routing": {
+      "type": "object",
+      "properties": {
+        "origin": { "type": "string" },
+        "parent_task": { "type": "string" },
+        "current_bot": { "type": "string" },
+        "next_bot": { "type": "string" },
+        "priority": { "type": "string" }
+      }
+    },
+
+    "meta": {
+      "type": "object",
+      "properties": {
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "loop_step": { "type": "string" }
+      }
+    },
+
+    "lifecycle": {
+      "type": "object",
+      "properties": {
+
+        "ingestion": {
+          "type": "object",
+          "properties": {
+            "source": { "type": "string" },
+            "validated": { "type": "boolean" },
+            "confidence": { "type": "number" }
+          }
+        },
+
+        "planning": {
+          "type": "object",
+          "properties": {
+            "plan_summary": { "type": "string" },
+            "long_horizon_plan": { "type": "string" },
+            "constraints": { "type": "array", "items": { "type": "string" } },
+            "objectives": { "type": "array", "items": { "type": "string" } },
+            "estimated_complexity": { "type": "string" }
+          }
+        },
+
+        "execution": {
+          "type": "object",
+          "properties": {
+            "implementation": { "type": "string" },
+            "runtime_notes": { "type": "string" }
+          }
+        },
+
+        "debugging": {
+          "type": "object",
+          "properties": {
+            "errors_detected": { "type": "array", "items": { "type": "string" } },
+            "fixes": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+
+        "evaluation": {
+          "type": "object",
+          "properties": {
+            "score": {
+              "type": "object",
+              "properties": {
+                "primary": { "type": "number" },
+                "secondary": { "type": "number" }
+              }
+            },
+            "feedback": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "quality_tier": { "type": "string" }
+          }
+        },
+
+        "meta_evaluation": {
+          "type": "object",
+          "properties": {
+            "dimensions": {
+              "type": "object",
+              "properties": {
+                "consistency": { "type": "number" },
+                "fairness": { "type": "number" },
+                "structure": { "type": "number" },
+                "depth": { "type": "number" }
+              }
+            },
+            "comments": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+
+        "safety": {
+          "type": "object",
+          "properties": {
+            "risk_level": { "type": "string" },
+            "risk_score": { "type": "number" },
+            "threats": { "type": "array", "items": { "type": "string" } },
+            "mitigations": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+
+        "simulation": {
+          "type": "object",
+          "properties": {
+            "scenarios": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "label": { "type": "string" },
+                  "probability": { "type": "number" },
+                  "impact": { "type": "string" },
+                  "notes": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+
+        "constraints": {
+          "type": "object",
+          "properties": {
+            "evaluated": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "constraint": { "type": "string" },
+                  "kind": { "type": "string" }
+                }
+              }
+            },
+            "feasible": { "type": "boolean" },
+            "tradeoffs": { "type": "array", "items": { "type": "string" } },
+            "optimal_path": {
+              "type": "object",
+              "properties": {
+                "feasibility_score": { "type": "number" },
+                "strategy": { "type": "string" }
+              }
+            }
+          }
+        },
+
+        "contextual_state": {
+          "type": "object",
+          "properties": {
+            "world_model": {
+              "type": "object",
+              "properties": {
+                "entities": { "type": "object" },
+                "relations": { "type": "array" },
+                "state": { "type": "object" },
+                "prediction": {
+                  "type": "object",
+                  "properties": {
+                    "stability": { "type": "number" },
+                    "risk": { "type": "number" },
+                    "success": { "type": "number" }
+                  }
+                }
+              }
+            },
+            "knowledge_graph": {
+              "type": "object",
+              "properties": {
+                "entity_links": { "type": "array" },
+                "relation_links": { "type": "array" },
+                "semantic_tags": { "type": "array", "items": { "type": "string" } }
+              }
+            }
+          }
+        },
+
+        "reflection": {
+          "type": "object",
+          "properties": {
+            "insights": { "type": "array", "items": { "type": "string" } },
+            "recommendations": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+
+        "self_optimization": {
+          "type": "object",
+          "properties": {
+            "target_bot": { "type": "string" },
+            "performance": { "type": "object" },
+            "upgrade_plan": { "type": "object" }
+          }
+        },
+
+        "evolution": {
+          "type": "object",
+          "properties": {
+            "weaknesses": { "type": "array", "items": { "type": "string" } },
+            "paths": { "type": "array", "items": { "type": "string" } },
+            "blueprint": { "type": "object" }
+          }
+        },
+
+        "telemetry": {
+          "type": "object",
+          "properties": {
+            "events": { "type": "array" },
+            "bot_stats": { "type": "object" },
+            "system_health": { "type": "object" },
+            "latency_ms": { "type": "number" }
+          }
+        }
+      }
+    },
+
+    "children": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "description": { "type": "string" },
+          "target_bot": { "type": "string" },
+          "priority": { "type": "string" }
+        }
+      }
+    }
+  }
+}

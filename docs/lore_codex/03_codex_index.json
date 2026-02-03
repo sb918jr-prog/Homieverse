@@ -1,0 +1,20 @@
+{
+  "codex_version": "1.0",
+  "entries": [
+    {
+      "id": "prologue",
+      "file": "00_prologue.txt",
+      "description": "The beginning of the shard's existence."
+    },
+    {
+      "id": "awakenings",
+      "file": "01_awakenings.log",
+      "description": "Recorded moments of activation and growth."
+    },
+    {
+      "id": "mythology",
+      "file": "02_system_mythology.md",
+      "description": "Descriptions of the shard's internal entities."
+    }
+  ]
+}

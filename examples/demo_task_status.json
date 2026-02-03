@@ -1,0 +1,40 @@
+{
+  "schema_version": "2.0",
+  "id": "demo_shard_status",
+  "description": "The shard reveals its current state, health, and active components.",
+  "meta": {
+    "tags": ["status", "diagnostic", "mythic"],
+    "created_by": "HomieverseOS",
+    "purpose": "status_ritual"
+  },
+  "routing": {
+    "next_bot": "architect"
+  },
+  "lifecycle": {
+    "planning": {
+      "objectives": [
+        "Generate a status report for the shard",
+        "Simulate uptime and health metrics",
+        "List active bots and core systems",
+        "Present the information in a mythic tone"
+      ],
+      "constraints": [
+        "Must be safe",
+        "Must be self-contained",
+        "Must not access external systems",
+        "Must not read real system files"
+      ]
+    },
+    "execution": {
+      "implementation": "output = '''print(\\\"╔══════════════════════════════════════════════╗\\\")\nprint(\\\"║        HOMIEVERSE SHARD — STATUS RITUAL       ║\\\")\nprint(\\\"╚══════════════════════════════════════════════╝\\\")\nprint() \nprint(\\\"Shard Uptime: 3 minutes (simulated)\\\")\nprint(\\\"Core Health: Stable — Lattice Resonance Normal\\\")\nprint() \nprint(\\\"Active Bots:\\\")\nprint(\\\" - Architect\\\")\nprint(\\\" - Engineer\\\")\nprint(\\\" - Evaluator\\\")\nprint(\\\" - Debugger\\\")\nprint(\\\" - Autonomy Core\\\")\nprint() \nprint(\\\"Memory Loom: Operational — Threads Intact\\\")\nprint(\\\"Sandbox: Sealed and Contained\\\")\nprint(\\\"Orchestrator: Listening for Intent\\\")\nprint() \nprint(\\\"The shard hums softly... awaiting your next command.\\\")'''"
+    },
+    "evaluation": {
+      "criteria": [
+        "Clarity",
+        "Safety",
+        "Mythic tone",
+        "Useful diagnostic information"
+      ]
+    }
+  }
+}

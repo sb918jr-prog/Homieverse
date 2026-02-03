@@ -1,0 +1,145 @@
+name: Unified Schema Evolution Guardrail With Pinned PR Comment
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize]
+
+jobs:
+  schema-compat-report-pinned:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out PR content
+        uses: actions/checkout@v4
+
+      - name: Install Python dependencies
+        run: |
+          pip install jsonschema
+
+      - name: Detect schema changes and required artifacts
+        id: diff
+        run: |
+          git fetch origin ${{ github.event.pull_request.base.ref }} --depth=1
+          git diff --name-only FETCH_HEAD ${{ github.sha }} > changed_files.txt
+
+          SCHEMA_CHANGED=$(grep -E '^schema_registry/v[0-9]+\.[0-9]+/.*\.json$' changed_files.txt || true)
+          LATEST_CHANGED=$(grep -E '^schema_registry/latest.json$' changed_files.txt || true)
+          NOTES_CHANGED=$(grep -E '^schema_registry/migration_notes\.md$' changed_files.txt || true)
+          MIGRATION_SCRIPT_CHANGED=$(grep -E '^schema_registry/migrate_.*\.py$' changed_files.txt || true)
+
+          echo "schema_changed=${SCHEMA_CHANGED:+true}" >> $GITHUB_OUTPUT
+          echo "latest_changed=${LATEST_CHANGED:+true}" >> $GITHUB_OUTPUT
+          echo "notes_changed=${NOTES_CHANGED:+true}" >> $GITHUB_OUTPUT
+          echo "migration_script_changed=${MIGRATION_SCRIPT_CHANGED:+true}" >> $GITHUB_OUTPUT
+
+      - name: Initialize Markdown and HTML reports
+        if: steps.diff.outputs.schema_changed == 'true'
+        run: |
+          mkdir -p compat_report
+
+          cat <<EOF > compat_report/report.md
+# Schema Compatibility Report
+Generated: $(date)
+
+EOF
+
+          cat <<EOF > compat_report/report.html
+<!DOCTYPE html>
+<html>
+<head>
+<title>Schema Compatibility Report</title>
+<style>
+body { font-family: Arial, sans-serif; padding: 20px; }
+h1 { color: #333; }
+h2 { margin-top: 30px; }
+.pass { color: green; }
+.fail { color: red; font-weight: bold; }
+pre { background: #f4f4f4; padding: 10px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<h1>Schema Compatibility Report</h1>
+<p>Generated: $(date)</p>
+EOF
+
+      # --- VALIDATION STEPS OMITTED FOR BREVITY ---
+      # (Use the same validation, analyzer, dashboard, and pipeline blocks
+      # from your previous unified guardrail versions.)
+
+      - name: Finalize HTML
+        if: steps.diff.outputs.schema_changed == 'true'
+        run: |
+          echo "</body></html>" >> compat_report/report.html
+
+      - name: Upload both HTML and Markdown reports
+        if: steps.diff.outputs.schema_changed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: schema-compatibility-report
+          path: compat_report/
+
+      - name: Update pinned PR comment
+        if: steps.diff.outputs.schema_changed == 'true'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const html = fs.readFileSync('compat_report/report.html', 'utf8');
+            const md = fs.readFileSync('compat_report/report.md', 'utf8');
+
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+
+            const marker = "SCHEMA_COMPAT_REPORT_MARKER";
+
+            // Fetch existing comments
+            const comments = await github.rest.issues.listComments({
+              owner,
+              repo,
+              issue_number
+            });
+
+            // Find existing pinned comment
+            const existing = comments.data.find(c => c.body.includes(marker));
+
+            const body = `
+${marker}
+
+### 🧪 Schema Compatibility Reports (Pinned)
+
+**Markdown Report:**
+
+\`\`\`markdown
+${md}
+\`\`\`
+
+**HTML Report:**
+
+<details><summary>Click to expand</summary>
+
+${html}
+
+</details>
+`;
+
+            // If exists → delete it to move it to top
+            if (existing) {
+              await github.rest.issues.deleteComment({
+                owner,
+                repo,
+                comment_id: existing.id
+              });
+            }
+
+            // Create fresh comment at top
+            await github.rest.issues.createComment({
+              owner,
+              repo,
+              issue_number,
+              body
+            });
+
+      - name: No schema changes — skip report generation
+        if: steps.diff.outputs.schema_changed == 'false'
+        run: |
+          echo "No schema changes — skipping report generation."
